@@ -1,7 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Elixir 0.15 (Phase 16): the DRUM voices' MODEL section, part two: a port of Mutable Instruments Plaits'
  * sixteen original engines (plaits/dsp: the engines, oscillators, drums, noise, physical models, chords, speech and
- * fx they use, and stmlib/dsp; Copyright 2016-2023 Emilie Gillet, MIT licence) to fixed point (the FM-1 has no FPU).
+ * fx they use, and stmlib/dsp; Copyright 2016-2023 Emilie Gillet, MIT licence) to fixed point (by choice:
+ * the FM-1 has a single-precision FPU, unused; docs/elixir-float-plaits-spike: official float would be ~20% faster
+ * but ~13 KB more flash).
  *
  * Each engine renders as Plaits' does, struck at the voice's hits (Plaits with its TRIGGER patched): the voice's
  * pitch is its note, the knobs are HARMONICS, TIMBRE and MORPH, the hit's velocity its accent. Plaits' outputs are

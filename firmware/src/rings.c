@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Elixir 0.9: the DRUM voices' MODEL section, a port of Mutable Instruments Rings' resonators (rings/dsp: part.cc,
  * resonator.cc, string.cc, fm_voice.cc, plucker.h, follower.h, limiter.h, and stmlib/dsp; Copyright 2015 Emilie
- * Gillet, MIT licence) to fixed point (the FM-1 has no FPU). Three of Rings' models:
+ * Gillet, MIT licence) to fixed point (by choice: the FM-1 has a single-precision
+ * FPU, unused; docs/elixir-float-plaits-spike). Three of Rings' models:
  *   MODAL   Rings' modal resonator: a bank of band-pass modes, their spread STRUCTURE (stiffness), their decay DECAY
  *           (Rings' DAMPING), the high ones' BRIGHT, their levels POSITION (where it is struck)
  *   STRING  Rings' string: a Karplus-Strong line with its dispersion (STRUCTURE: a curved bridge below 0.25, a stiff

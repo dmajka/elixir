@@ -2,7 +2,8 @@
  * Elixir 0.17 (Phase 24): MICRO, microsound voices. A MODEL on any track (the hats' voice: CH and OH) whose sound
  * replaces the voice's oscillators, FM and transient: a very short sound for glitch and microhouse beats. The design
  * follows GLITCH (ttreu's FM-1 firmware, github.com/ttreu/fm1-glitch, app/glitch_dsp.c, GPL-3.0): its sources, their
- * lengths, colours and levels; written here in fixed point (the FM-1 has no FPU).
+ * lengths, colours and levels; written here in fixed point (by choice: the FM-1 has a
+ * single-precision FPU, unused; docs/elixir-float-plaits-spike).
  *   CLICK   a square pulse 0.1 .. 1.5 ms; COLOUR adds the opposite half (a doublet)
  *   TRAIN   3 .. 20 clicks, alternating and fading; COLOUR: speeding up .. slowing down
  *   CRUNCH  sample-and-hold noise, quantized, at the pitch x 8; COLOUR: smooth steps .. harsh, jittery

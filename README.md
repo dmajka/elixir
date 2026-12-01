@@ -14,7 +14,7 @@ A free, open-source drum synth and sequencer for the M-VAVE FM-1. It started as 
 
 The FM-1's second core renders the drum voices. It is built on [Felucca](https://github.com/hugelton/Felucca)'s hardware layer, USB stack, updater, reverb and emulator.
 
-The FM-1 has no FPU, so the LXR's floating-point DSP is rewritten in fixed point. `tests/compare_test.c` renders each voice with both engines and compares them: levels match to 0.1 dB, and the tonal voices correlate at 0.99–1.00. Noise-based sounds correlate lower only because the noise generator differs.
+The LXR's floating-point DSP is rewritten in fixed point. (The FM-1 does have a single-precision FPU, found in 2026-11; fixed point stays because float would cost flash the firmware doesn't have.) `tests/compare_test.c` renders each voice with both engines and compares them: levels match to 0.1 dB, and the tonal voices correlate at 0.99–1.00. Noise-based sounds correlate lower only because the noise generator differs.
 
 **Formerly Kettle.** Elixir was called Kettle up to 0.13 (github.com/dmajka/kettle). A unit running Kettle updates to Elixir from the install page and keeps its projects, kit library and settings.
 

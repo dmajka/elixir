@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Elixir: the LXR-02's DSP building blocks in fixed point (the FM-1 has no FPU).
+ * Elixir: the LXR-02's DSP building blocks in fixed point (by choice: the FM-1 has a
+ * single-precision FPU, unused; docs/elixir-float-plaits-spike).
  * Ported from the LXR firmware, Core/Src/Soundengine/DSPAudio (Oscillator.c, transientGenerator.c, SlopeEg2.c,
  * Decay.c, snapEg.c, ResonantFilter.c, distortion.c), Copyright (C) 2012-2026 Erica Synths, GPL-3.0-only.
  *
