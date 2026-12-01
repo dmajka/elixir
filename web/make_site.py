@@ -51,9 +51,9 @@ SRC = ["build.sh", "LICENSE", "LICENSES", "NOTICE.md", "README.md", "MANUAL.md",
 
 # the header on every page: depth 0 at the root, 1 a folder down; here: the page's own link
 # (1.5: the cheat sheet is linked from the manual and the front page; Source is an icon)
-NAV = [("try/", "Try it"), ("install/", "Install"), ("quickstart/", "Quick start"), ("manual/", "Manual"),
-       ("library/", "Library"), ("controllers/", 'Controllers<span class="beta">beta</span>'),
-       ("mirror/", 'Mirror<span class="beta">beta</span>')]
+# (1.6: Quick start left the header, linked from the front page and the manual's top; Controllers lost its beta)
+NAV = [("try/", "Try it"), ("install/", "Install"), ("manual/", "Manual"), ("library/", "Library"),
+       ("controllers/", "Controllers"), ("mirror/", 'Mirror<span class="beta">beta</span>')]
 
 
 def nav(depth, here=None):
@@ -995,9 +995,12 @@ def main(pkg, out):
 
     def manual_page(pdf):                            # pdf: the PDF's name, or None (no link)
         cheat = '<a href="../cheatsheet.pdf" target="_blank" rel="noopener">The cheat sheet (PDF)</a>'   # (1.5: was in the header)
-        side = (f'<p class="pdf"><a href="{pdf}">The manual as a PDF</a></p>' if pdf else "") + f'<p class="pdf">{cheat}</p>'
+        quick = '<a href="../quickstart/">The quick start</a>'   # (1.6: out of the header, here instead)
+        side = (f'<p class="pdf"><a href="{pdf}">The manual as a PDF</a></p>' if pdf else "") + f'<p class="pdf">{cheat}</p>' + \
+            f'<p class="pdf">{quick}</p>'
         top = (f'<a href="{pdf}">Download the manual as a PDF</a><br>' if pdf else "") + \
-            '<a href="../cheatsheet.pdf" target="_blank" rel="noopener">The cheat sheet: every key and knob at a glance (PDF)</a>'
+            '<a href="../cheatsheet.pdf" target="_blank" rel="noopener">The cheat sheet: every key and knob at a glance (PDF)</a><br>' + \
+            '<a href="../quickstart/">The quick start: your first beat, step by step</a>'
         b = body.replace("<hr>", f'<p class="pdf">{top}</p>\n<hr>', 1)   # (after the opening paragraphs)
         (man / "index.html").write_text(PAGE.format(title=html.escape(title), body=b, toc=toc(heads), pdf_side=side,
                                                     nav=nav(1, "manual/")), encoding="utf-8")
