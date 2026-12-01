@@ -11,6 +11,16 @@
 #define LCD_BAUD 4u                /* lsb/(BAUD+1): 4 = 12 MHz */
 #endif
 
+#ifdef ELIXIR_MIRROR
+static void mirror_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c);
+static void mirror_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint8_t *px);
+#define MIRROR_FILL(x, y, w, h, c) mirror_fill(x, y, w, h, c)
+#define MIRROR_BLIT(x, y, w, h, px) mirror_blit(x, y, w, h, (const uint8_t *)(px))
+#else
+#define MIRROR_FILL(x, y, w, h, c) ((void)0)
+#define MIRROR_BLIT(x, y, w, h, px) ((void)0)
+#endif
+
 static uint8_t lcd_small[64];
 static uint8_t lcd_busy;           /* a lcd_data DMA may still run; CS is low */
 
@@ -75,6 +85,7 @@ static void lcd_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c)
         w = 240u - x;
     if (y + h > 240u)
         h = 240u - y;
+    MIRROR_FILL(x, y, w, h, c);
     lcd_sync();
     k = 240u / w * w;                       /* whole rows per transfer (narrow fills: one DMA) */
     for (i = 0; i < k; i++)
@@ -91,6 +102,7 @@ static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint1
 {
     if (!w || !h)
         return;
+    MIRROR_BLIT(x, y, w, h, px);
     lcd_window(x, y, x + w - 1u, y + h - 1u);
     lcd_data(px, w * h * 2u);
 }
