@@ -222,6 +222,7 @@ static struct {
     uint8_t sx_len, sx_on;
     uint8_t rx_pend;             /* EP1 OUT packet seen, not yet taken (the MIDI ring was too full) */
     volatile uint8_t uboot_req;
+    volatile uint8_t mirror_cmd; /* F0 7D 53 43 c F7: screen mirror, 1 + c (0 none): c 0 stop, 1 start + redraw, 2 keepalive */
     volatile uint8_t ota_req;    /* F0 22 24 35 7F F7: M-UPGRADE upgrade command (FELUCCA_OTA) */
 } usb;
 
@@ -871,6 +872,8 @@ static void sysex_byte(uint8_t b)
             ok = usb.sysex[i] == UBOOT_KEY[i];
         if (ok)
             usb.uboot_req = 1;
+        else if (usb.sx_len == 6u && usb.sysex[1] == 0x7D && usb.sysex[2] == 0x53 && usb.sysex[3] == 0x43)
+            usb.mirror_cmd = (uint8_t)(1u + (usb.sysex[4] & 3u));
 #if FELUCCA_OTA
         else if (usb.sx_len == 6u && usb.sysex[1] == 0x22 && usb.sysex[2] == 0x24 && usb.sysex[3] == 0x35 &&
                  usb.sysex[4] == 0x7F)

@@ -215,6 +215,7 @@ static void fm1_main(void)
         cores_poll();
         uboot_watch();
         lib_service();                            /* 0.7: the library's messages (library.c) */
+        mirror_service();                         /* the screen mirror (mirror.c) */
         ota_service();                            /* the M-UPGRADE handshake (the web installer, M-VAVE's updater) */
         if (usb.ota_req) {
             usb.ota_req = 0;

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Elixir screen mirror</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  html,body{margin:0;height:100%;background:#000;color:#ccc;font:14px system-ui,sans-serif}
+  #bar{position:fixed;top:0;left:0;right:0;padding:8px;background:#111d;display:flex;gap:8px;align-items:center;z-index:2;transition:opacity .3s}
+  body.idle #bar{opacity:0}
+  #wrap{height:100%;display:flex;align-items:center;justify-content:center}
+  canvas{image-rendering:pixelated;height:100vmin;width:100vmin;background:#000}
+  select,button{font:inherit}
+</style>
+</head>
+<body>
+<div id="bar">
+  <label>Port <select id="port"></select></label>
+  <button id="go">Connect</button>
+  <button id="fs">Full screen</button>
+  <span id="st">Chrome or Edge only (Web MIDI with SysEx)</span>
+</div>
+<div id="wrap"><canvas id="c" width="240" height="240"></canvas></div>
+<script>
+// Protocol: firmware/src/mirror.c
+const HDR = [0xF0, 0x7D, 0x53, 0x43];
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const img = g.createImageData(240, 240);
+const px32 = new Uint32Array(img.data.buffer);
+px32.fill(0xFF000000);
+let access, inp, out, timer, win = null, dirty = false, frames = 0;
+
+const st = t => document.getElementById('st').textContent = t;
+const rgb = (hi, lo) => {
+  const v = hi << 8 | lo;
+  const r = v >> 11 & 31, gr = v >> 5 & 63, b = v & 31;
+  return 0xFF000000 | (b << 3 | b >> 2) << 16 | (gr << 2 | gr >> 4) << 8 | (r << 3 | r >> 2);
+};
+
+function unpack7(d, from, to) {
+  const o = [];
+  for (let i = from; i < to;) {
+    const k = Math.min(8, to - i), msb = d[i];
+    for (let j = 1; j < k; j++) o.push(d[i + j] | (msb >> (j - 1) & 1) << 7);
+    i += k;
+  }
+  return o;
+}
+
+function onMsg(e) {
+  const d = e.data;
+  if (d.length < 6 || d[0] !== 0xF0 || d[1] !== 0x7D || d[2] !== 0x53 || d[3] !== 0x43) return;
+  const t = String.fromCharCode(d[4]), r = unpack7(d, 5, d.length - 1);
+  if (t === 'R') { px32.fill(0xFF000000); dirty = true; }
+  else if (t === 'F') {
+    const [x, y, w, h, hi, lo] = r, c = rgb(hi, lo);
+    for (let j = y; j < Math.min(240, y + h); j++)
+      px32.fill(c, j * 240 + x, j * 240 + Math.min(240, x + w));
+    dirty = true;
+  } else if (t === 'W') win = { x: r[0], y: r[1], w: r[2], h: r[3], p: 0 };
+  else if (t === 'D' && win) {
+    const put = c => {
+      const x = win.x + win.p % win.w, y = win.y + (win.p / win.w | 0);
+      if (x < 240 && y < 240) px32[y * 240 + x] = c;
+      win.p++;
+    };
+    for (let i = 0; i < r.length;) {
+      const c = r[i];
+      if (c & 128) { const col = rgb(r[i + 1], r[i + 2]); for (let n = (c & 127) + 1; n--;) put(col); i += 3; }
+      else { for (let n = 0; n <= c; n++) put(rgb(r[i + 1 + 2 * n], r[i + 2 + 2 * n])); i += 1 + 2 * (c + 1); }
+    }
+    dirty = true;
+  }
+}
+
+function paint() {
+  if (dirty) { g.putImageData(img, 0, 0); dirty = false; frames++; }
+  requestAnimationFrame(paint);
+}
+
+const cmd = c => out && out.send([...HDR, c, 0xF7]);
+
+async function listPorts() {
+  const sel = document.getElementById('port');
+  sel.innerHTML = '';
+  for (const o of access.outputs.values()) {
+    const i = [...access.inputs.values()].find(x => x.name === o.name);
+    if (!i) continue;
+    sel.add(new Option(o.name, o.id));
+  }
+  const pref = [...sel.options].findIndex(o => /fm-?1|elixir|kettle|m-?vave/i.test(o.text));
+  if (pref >= 0) sel.selectedIndex = pref;
+}
+
+async function connect() {
+  const name = document.getElementById('port').selectedOptions[0]?.text;
+  if (!name) return st('No MIDI port found: plug the FM-1 in and reload');
+  if (inp) inp.onmidimessage = null;
+  clearInterval(timer);
+  out = [...access.outputs.values()].find(o => o.name === name);
+  inp = [...access.inputs.values()].find(i => i.name === name);
+  inp.onmidimessage = onMsg;
+  cmd(1);
+  timer = setInterval(() => cmd(2), 2000);
+  st('Connected to ' + name);
+}
+
+(async () => {
+  if (!navigator.requestMIDIAccess) return st('This browser has no Web MIDI: use Chrome or Edge');
+  try { access = await navigator.requestMIDIAccess({ sysex: true }); }
+  catch (e) { return st('MIDI access refused: ' + e.message); }
+  access.onstatechange = listPorts;
+  await listPorts();
+  document.getElementById('go').onclick = connect;
+  document.getElementById('port').onchange = connect;
+  if (document.getElementById('port').options.length) connect(); else st('No MIDI port found: plug the FM-1 in');
+  requestAnimationFrame(paint);
+})();
+
+document.getElementById('fs').onclick = () => document.documentElement.requestFullscreen();
+addEventListener('beforeunload', () => cmd(0));
+let idle; addEventListener('mousemove', () => { document.body.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => document.body.classList.add('idle'), 3000); });
+</script>
+</body>
+</html>

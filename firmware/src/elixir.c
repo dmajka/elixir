@@ -9,6 +9,7 @@
 #endif
 #define FELUCCA_FLASH 1
 #define FELUCCA_OTA 1
+#define ELIXIR_MIRROR 1                 /* screen mirror over USB-MIDI SysEx (mirror.c, web/mirror.html) */
 #define FELUCCA_OTA_DRYRUN 0
 #define FELUCCA_CDC 0
 /* 1.0 (Phase 8): USB audio in. ELIXIR_USB_AUDIO 8: eight channels, the stereo mix on 1-2 and the six voices' stems on
@@ -102,6 +103,7 @@ static uint32_t ui_pattern(void);
 #include "master.c"
 #include "panel.c"
 #include "ui.c"
+#include "mirror.c"
 #include "remote.c"
 #include "ui_draw.c"
 #include "main.c"
