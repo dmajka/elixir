@@ -6,7 +6,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Elixir screen mirror</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../site.css">
@@ -28,7 +28,21 @@
   #stage .idle[hidden] { display: none; }
   #stage:fullscreen { max-width: none; width: 100vw; height: 100vh; border: 0; border-radius: 0; display: flex;
                       align-items: center; justify-content: center; cursor: none; }
-  #stage:fullscreen canvas { width: 100vmin; height: 100vmin; }
+  #stage:-webkit-full-screen { max-width: none; width: 100vw; height: 100vh; border: 0; border-radius: 0; display: flex;
+                               align-items: center; justify-content: center; cursor: none; }
+  #stage:fullscreen canvas, #stage:-webkit-full-screen canvas { width: 100vmin; height: 100vmin; }
+  /* where the browser has no full screen for a page (iPhone; apps such as MIDIWeb): the window, black, instead */
+  body.full { background: #000; overflow: hidden; }
+  body.full #stage { position: fixed; inset: 0; z-index: 100; max-width: none; width: auto; height: auto;
+                     aspect-ratio: auto; border: 0; border-radius: 0; box-shadow: none; display: flex;
+                     align-items: center; justify-content: center; }
+  body.full #stage canvas { width: min(100vw, 100vh); height: min(100vw, 100vh); }
+  @supports (height: 100dvh) { body.full #stage canvas { width: min(100vw, 100dvh); height: min(100vw, 100dvh); } }
+  #leave { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right));
+           display: none; padding: 6px 12px; font-size: 14px; background: rgba(0,0,0,.6); color: #ccc;
+           border: 1px solid #333; transition: opacity .4s; }
+  body.full #leave { display: block; }
+  body.full #leave.faded { opacity: 0; }
 
   .note { border: 1px solid var(--line); border-left: 3px solid var(--accent-fill); border-radius: var(--radius);
           background: var(--card); padding: 12px 16px; margin: 24px 0 14px; font-size: 14px; }
@@ -50,9 +64,10 @@
   <h1>Screen mirror</h1>
   <p>Shows the FM-1&rsquo;s screen in your browser, as it changes, at any size. Make it full screen to put it on a
     monitor or a projector.</p>
-  <p class="small">You need Chrome or Edge on a computer (for Web MIDI; browsers on iPad and iPhone don&rsquo;t have
-    it), and Elixir 1.6 or later on the FM-1, connected with a USB data cable. Allow MIDI (SysEx) when the browser
-    asks.</p>
+  <p class="small">You need a browser with Web MIDI: Chrome or Edge on a computer, or on iPad and iPhone a browser app
+    that adds it, such as <a href="https://midiweb.app/" target="_blank" rel="noopener">MIDIWeb</a> (Safari doesn&rsquo;t
+    have it). Then Elixir 1.6 or later on the FM-1, connected with a USB data cable. Allow MIDI (SysEx) when the
+    browser asks.</p>
 
   <div class="bar">
     <button id="connect">Connect to Elixir</button>
@@ -64,6 +79,7 @@
   <div id="stage">
     <canvas id="screen" width="240" height="240" aria-label="The FM-1's screen"></canvas>
     <div class="idle" id="idle">Not connected</div>
+    <button id="leave" class="alt" type="button">Done</button>
   </div>
 
   <div class="note">
@@ -195,7 +211,7 @@ function open(name) {
 
 $("connect").onclick = async () => {
   if (!navigator.requestMIDIAccess) {
-    status("This browser has no Web MIDI. Use Chrome or Edge on a computer.");
+    status("This browser has no Web MIDI. Use Chrome or Edge on a computer, or MIDIWeb on iPad and iPhone.");
     return;
   }
   if (!access) {
@@ -219,7 +235,26 @@ $("connect").onclick = async () => {
   open($("port").value);
 };
 $("port").onchange = () => open($("port").value);
-$("full").onclick = () => $("stage").requestFullscreen();
+// full screen: the browser's own where it has one for a page; otherwise (iPhone, in-app browsers) the window
+let fadeT = 0;
+function windowFull(on) {
+  document.body.classList.toggle("full", on);
+  clearTimeout(fadeT);
+  $("leave").classList.remove("faded");
+  if (on) fadeT = setTimeout(() => $("leave").classList.add("faded"), 2500);
+}
+$("full").onclick = () => {
+  const st = $("stage"), req = st.requestFullscreen || st.webkitRequestFullscreen;
+  const ok = req && (document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  if (!ok) return windowFull(true);
+  try { Promise.resolve(req.call(st)).catch(() => windowFull(true)); } catch (_) { windowFull(true); }
+};
+$("leave").onclick = (e) => { e.stopPropagation(); windowFull(false); };
+$("stage").addEventListener("click", () => {         // a tap shows Done again; a second tap leaves
+  if (!document.body.classList.contains("full")) return;
+  if ($("leave").classList.contains("faded")) windowFull(true); else windowFull(false);
+});
+addEventListener("keydown", (e) => { if (e.key === "Escape") windowFull(false); });
 
 // mirroring only while it can be seen: a forgotten tab doesn't keep slowing USB MIDI out
 document.addEventListener("visibilitychange", () => {
