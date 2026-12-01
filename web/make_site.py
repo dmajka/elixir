@@ -10,6 +10,7 @@
 #   mobile/                     the emulator laid out for phones (web/emu/mobile.html, on try/'s files; 0.16):
 #                               not linked from anywhere and noindex while it's tried out
 #   library/                    backup, restore and LXR-02 kit import over Web MIDI (web/library.html, library.js)
+#   mirror/                     1.6: the FM-1's screen in the browser over Web MIDI SysEx (web/mirror.html, mirror.c)
 #   controllers/                1.3.2: the controller mapper (web/controllers, Vue: Launch Control XL 3 and mk2, and
 #                               Launchpad Pro MK3 templates for the remote map), built here with npm; ?view=admin its full editor
 #   data/                       elixir-midi-parameters.json (.meta.json, .csv): the remote map, generated from the firmware
@@ -51,7 +52,8 @@ SRC = ["build.sh", "LICENSE", "LICENSES", "NOTICE.md", "README.md", "MANUAL.md",
 # the header on every page: depth 0 at the root, 1 a folder down; here: the page's own link
 # (1.5: the cheat sheet is linked from the manual and the front page; Source is an icon)
 NAV = [("try/", "Try it"), ("install/", "Install"), ("quickstart/", "Quick start"), ("manual/", "Manual"),
-       ("library/", "Library"), ("controllers/", 'Controllers<span class="beta">beta</span>')]
+       ("library/", "Library"), ("controllers/", 'Controllers<span class="beta">beta</span>'),
+       ("mirror/", 'Mirror<span class="beta">beta</span>')]
 
 
 def nav(depth, here=None):
@@ -945,6 +947,9 @@ def main(pkg, out):
     (out / "library/index.html").write_text((ROOT / "web/library.html").read_text(encoding="utf-8")
                                             .replace("<!--NAV-->", nav(1, "library/")), encoding="utf-8")
     shutil.copy(ROOT / "web/library.js", out / "library/library.js")
+    (out / "mirror").mkdir()                         # 1.6: the screen mirror (firmware/src/mirror.c)
+    (out / "mirror/index.html").write_text((ROOT / "web/mirror.html").read_text(encoding="utf-8")
+                                           .replace("<!--NAV-->", nav(1, "mirror/")), encoding="utf-8")
 
     shutil.copytree(emu, out / "try")
     t = (out / "try/index.html").read_text(encoding="utf-8")
@@ -1035,7 +1040,7 @@ def main(pkg, out):
         ("LICENSE", "GPL-3.0"), ("NOTICE.md", "what Elixir is built from"), ("LICENSES/", "the other license texts")]),
         encoding="utf-8")
     (out / ".nojekyll").write_text("")              # GitHub Pages: serve the files as they are
-    print(f"site: {out}: index.html, install/, quickstart/, library/, controllers/ ({len(params['parameters'])} parameters), try/, manual/, firmware/{name} ({len(raw)} B, {product}), firmware/{src}"
+    print(f"site: {out}: index.html, install/, quickstart/, library/, mirror/, controllers/ ({len(params['parameters'])} parameters), try/, manual/, firmware/{name} ({len(raw)} B, {product}), firmware/{src}"
           f"{', earlier: ' + ' '.join(o['version'] for o in older) if older else ''}")
 
 

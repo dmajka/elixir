@@ -872,8 +872,10 @@ static void sysex_byte(uint8_t b)
             ok = usb.sysex[i] == UBOOT_KEY[i];
         if (ok)
             usb.uboot_req = 1;
+#if defined(ELIXIR_MIRROR) && ELIXIR_MIRROR
         else if (usb.sx_len == 6u && usb.sysex[1] == 0x7D && usb.sysex[2] == 0x53 && usb.sysex[3] == 0x43)
-            usb.mirror_cmd = (uint8_t)(1u + (usb.sysex[4] & 3u));
+            usb.mirror_cmd = (uint8_t)(1u + (usb.sysex[4] & 3u));   /* Elixir's screen mirror (mirror.c) */
+#endif
 #if FELUCCA_OTA
         else if (usb.sx_len == 6u && usb.sysex[1] == 0x22 && usb.sysex[2] == 0x24 && usb.sysex[3] == 0x35 &&
                  usb.sysex[4] == 0x7F)

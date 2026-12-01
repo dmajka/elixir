@@ -11,7 +11,7 @@
 #define LCD_BAUD 4u                /* lsb/(BAUD+1): 4 = 12 MHz */
 #endif
 
-#ifdef ELIXIR_MIRROR
+#if defined(ELIXIR_MIRROR) && ELIXIR_MIRROR
 static void mirror_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c);
 static void mirror_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint8_t *px);
 #define MIRROR_FILL(x, y, w, h, c) mirror_fill(x, y, w, h, c)

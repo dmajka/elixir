@@ -12,7 +12,14 @@
  *     'W'  x y w h                the pixels of the next 'D' messages go row by row into this rectangle
  *     'D'  tokens                 c < 128: c+1 literal pixels (2 bytes each, hi first); c >= 128: (c & 127) + 1
  *                                 copies of the one pixel that follows
- * Coordinates are bytes (the panel is 240x240). Everything runs in the main loop. */
+ * Coordinates are bytes (the panel is 240x240). Everything runs in the main loop.
+ * 1.6: a message goes in whole (sx_busy, as ota_wire_send): MIDI out (notes, clock, thru, the remote's feedback) never
+ * lands inside one. While MIDI out waits, the next message waits for the ring to empty, so MIDI out waits for one or
+ * two messages at most (~2-4 ms); without MIDI out, messages go in as soon as there's room (the USB kept busy).
+ * The mirror stops when an update or UBOOT starts. */
+#if !FELUCCA_OTA
+#error "the screen mirror sends through the SysEx ring (FELUCCA_OTA)"
+#endif
 #define MIRROR_TIMEOUT_MS 6000u
 #define MIRROR_WAIT_MS 60u
 #define MIRROR_CHUNK 128u                /* raw payload bytes of one 'D' message (packed: 147, 51 USB packets of 64) */
@@ -20,6 +27,8 @@
 static uint8_t mir_on, mir_lost;
 static uint32_t mir_ms, mir_lost_ms;
 static const uint8_t mir_none[1] = {0};
+
+_Static_assert((8u + MIRROR_CHUNK + MIRROR_CHUNK / 7u + 8u + 2u) / 3u <= SXQ, "a mirror message fits the SysEx ring");
 
 static uint32_t mir_pack7(const uint8_t *in, uint32_t n, uint8_t *out)
 {
@@ -49,11 +58,13 @@ static int mir_send(uint8_t type, const uint8_t *raw, uint32_t n)
     len += mir_pack7(raw, n, m + len);
     m[len++] = 0xF7;
     pk = (len + 2u) / 3u;
-    while (SXQ - (so_w - so_r) < pk) {
+    /* room for it; and if MIDI out is waiting, the ring empty first (ep1_tx sends it right after the SysEx) */
+    while (SXQ - (so_w - so_r) < pk || (mo_w != mo_r && so_w != so_r)) {
         if (!usb.config || fm1_ms - t0 > MIRROR_WAIT_MS)
             return 0;
         fm1_wdt_feed();
     }
+    sx_busy = 1;                                         /* no MIDI out packet inside the message (ep1_tx) */
     for (i = 0; i < len; i += 3u) {
         uint32_t k = len - i >= 3u ? 3u : len - i;
         uint32_t cin = k == 3u && i + 3u < len ? 4u : k == 3u ? 7u : 4u + k;
@@ -62,6 +73,7 @@ static int mir_send(uint8_t type, const uint8_t *raw, uint32_t n)
         RING_PUBLISH();
         so_w++;
     }
+    sx_busy = 0;
     return 1;
 }
 
@@ -80,7 +92,7 @@ static void mirror_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t
         mir_lost = 1;
 }
 
-static void mirror_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint8_t *px)
+static __attribute__((noinline)) void mirror_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint8_t *px)
 {
     uint8_t b[MIRROR_CHUNK + 4];
     uint32_t n = w * h, p = 0, nb = 0;
@@ -134,6 +146,8 @@ lost:
 static void mirror_service(void)
 {
     uint32_t cmd = usb.mirror_cmd;
+    if (usb.ota_req || usb.uboot_req)                    /* an update or UBOOT: no mirror (the host opens it again) */
+        mir_on = 0;
     if (cmd) {
         usb.mirror_cmd = 0;
         mir_ms = fm1_ms;
