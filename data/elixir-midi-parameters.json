@@ -1,7 +1,7 @@
 {
  "schemaVersion": 1,
- "firmwareVersion": "v1.5.4",
- "sourceRevision": "243d14a71f3d",
+ "firmwareVersion": "v1.6",
+ "sourceRevision": "3c689698f694",
  "parameters": [
   {
    "id": "global.build",

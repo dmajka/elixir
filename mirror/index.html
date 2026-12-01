@@ -1,0 +1,233 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only
+     Elixir's screen mirror page (1.6, contributed by Andrew Mawson): the FM-1's 240x240 screen in the browser, over
+     Web MIDI SysEx, full screen on a monitor if wanted. The protocol is firmware/src/mirror.c's. web/make_site.py puts
+     it at mirror/. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elixir screen mirror</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../site.css">
+<style>
+  main { padding-top: 40px; padding-bottom: 16px; }
+  h1 { font-size: 32px; font-weight: 650; margin: 0 0 8px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 20px 0 8px; }
+  .bar label { font-size: 14px; color: var(--dim); display: flex; gap: 8px; align-items: center; }
+  .bar label[hidden] { display: none; }
+  .bar select { font: inherit; font-size: 14px; max-width: 14em; }
+  #status { min-height: 1.6em; font-weight: 600; margin-bottom: 18px; }
+
+  /* the screen, framed as the site's screenshots are (site.css .screen img) */
+  #stage { position: relative; width: 100%; max-width: 480px; aspect-ratio: 1; border-radius: 6px; background: #000;
+           border: 8px solid #0b0b0a; box-shadow: 0 1px 0 var(--line), 0 12px 32px -18px rgba(0,0,0,.55); }
+  #stage canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+  #stage .idle { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+                 color: #8a8478; font-size: 14px; text-align: center; padding: 24px; }
+  #stage .idle[hidden] { display: none; }
+  #stage:fullscreen { max-width: none; width: 100vw; height: 100vh; border: 0; border-radius: 0; display: flex;
+                      align-items: center; justify-content: center; cursor: none; }
+  #stage:fullscreen canvas { width: 100vmin; height: 100vmin; }
+
+  .note { border: 1px solid var(--line); border-left: 3px solid var(--accent-fill); border-radius: var(--radius);
+          background: var(--card); padding: 12px 16px; margin: 24px 0 14px; font-size: 14px; }
+  .note p:last-child { margin: 0; }
+</style>
+</head>
+<body>
+<header class="site"><div class="wrap"><a class="brand" href="../"><svg class="pixel" viewBox="4 0 14 18" aria-hidden="true"><path class="px-c" d="M9 0h4v1h-4zM9 1h4v1h-4z"/><path class="px-o" d="M8 2h6v1h-6zM9 3h1v1h-1zM12 3h1v1h-1zM9 4h1v1h-1zM12 4h1v1h-1zM9 5h1v1h-1zM12 5h1v1h-1zM8 6h1v1h-1zM13 6h1v1h-1zM7 7h1v1h-1zM14 7h1v1h-1zM6 8h1v1h-1zM15 8h1v1h-1zM5 9h1v1h-1zM16 9h1v1h-1zM4 10h1v1h-1zM17 10h1v1h-1zM4 11h1v1h-1zM17 11h1v1h-1zM4 12h1v1h-1zM17 12h1v1h-1zM4 13h1v1h-1zM17 13h1v1h-1zM4 14h1v1h-1zM17 14h1v1h-1zM5 15h1v1h-1zM16 15h1v1h-1zM6 16h1v1h-1zM15 16h1v1h-1zM7 17h8v1h-8z"/><path class="px-h" d="M10 3h1v1h-1zM10 4h1v1h-1zM7 10h1v1h-1zM6 11h1v1h-1zM6 12h1v1h-1zM6 13h1v1h-1z"/><path class="px-g" d="M11 3h1v1h-1zM11 4h1v1h-1zM10 5h2v1h-2zM9 6h4v1h-4zM8 7h6v1h-6zM7 8h8v1h-8z"/><path class="px-L" d="M6 9h10v1h-10zM14 11h1v1h-1zM11 13h1v1h-1zM15 14h1v1h-1z"/><path class="px-l" d="M5 10h2v1h-2zM8 10h9v1h-9zM5 11h1v1h-1zM7 11h7v1h-7zM15 11h2v1h-2zM5 12h1v1h-1zM7 12h10v1h-10zM5 13h1v1h-1zM7 13h4v1h-4zM12 13h5v1h-5zM5 14h10v1h-10zM16 14h1v1h-1zM6 15h1v1h-1z"/><path class="px-d" d="M7 15h9v1h-9zM7 16h8v1h-8z"/></svg>Elixir</a><button class="menu" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Menu"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><nav id="site-nav"><a href="../try/">Try it</a><a href="../install/">Install</a><a href="../manual/">Manual</a><a href="../library/">Library</a><a href="../controllers/">Controllers</a><a href="../mirror/" aria-current="page">Mirror<span class="beta">beta</span></a><a class="gh" href="https://github.com/dmajka/elixir" title="Source on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>Source on GitHub</span></a></nav></div></header><script>
+(() => {
+  const h = document.currentScript.previousElementSibling, b = h.querySelector(".menu");
+  const set = (on) => { h.classList.toggle("open", on); b.setAttribute("aria-expanded", on); };
+  b.addEventListener("click", () => set(!h.classList.contains("open")));
+  h.querySelector("nav").addEventListener("click", (e) => { if (e.target.closest("a")) set(false); });
+  document.addEventListener("click", (e) => { if (!h.contains(e.target)) set(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && h.classList.contains("open")) { set(false); b.focus(); } });
+})();
+</script>
+<main class="wrap narrow">
+  <h1>Screen mirror</h1>
+  <p>Shows the FM-1&rsquo;s screen in your browser, as it changes, at any size. Make it full screen to put it on a
+    monitor or a projector.</p>
+  <p class="small">You need Chrome or Edge on a computer (for Web MIDI; browsers on iPad and iPhone don&rsquo;t have
+    it), and Elixir 1.6 or later on the FM-1, connected with a USB data cable. Allow MIDI (SysEx) when the browser
+    asks.</p>
+
+  <div class="bar">
+    <button id="connect">Connect to Elixir</button>
+    <button id="full" class="alt" disabled>Full screen</button>
+    <label id="portwrap" hidden>Port <select id="port" disabled></select></label>
+  </div>
+  <p id="status" role="status"></p>
+
+  <div id="stage">
+    <canvas id="screen" width="240" height="240" aria-label="The FM-1's screen"></canvas>
+    <div class="idle" id="idle">Not connected</div>
+  </div>
+
+  <div class="note">
+    <p><b>Mirroring can delay USB MIDI out.</b> The screen and Elixir&rsquo;s USB MIDI out (notes, clock, MIDI
+      thru, controller feedback) share one USB MIDI port, so while this page is open, MIDI out can wait up to a
+      few milliseconds whenever the screen changes. If you sync other gear or a DAW to Elixir&rsquo;s clock over
+      USB, close this page when you don&rsquo;t need it. Mirroring stops when you close the page or switch to
+      another tab, and Elixir stops by itself a few seconds after the page goes away. USB audio and the TRS MIDI
+      ports aren&rsquo;t affected.</p>
+  </div>
+  <p class="small">The FM-1&rsquo;s own screen may also feel a little slower to change pages while mirroring.
+    Contributed by Andrew Mawson.</p>
+</main>
+
+<script>
+// The protocol is firmware/src/mirror.c's: host -> FM-1 F0 7D 53 43 c F7 (c 0 stop, 1 start and redraw, 2 keepalive);
+// FM-1 -> host F0 7D 53 43 type packed7(payload) F7, type 'R' clear, 'F' fill, 'W' window, 'D' run-length pixels.
+const HDR = [0xF0, 0x7D, 0x53, 0x43];
+const $ = (id) => document.getElementById(id);
+const cv = $("screen"), g = cv.getContext("2d");
+const img = g.createImageData(240, 240), px32 = new Uint32Array(img.data.buffer);
+let access = null, inp = null, out = null, timer = 0, win = null, dirty = false, on = false, frames = 0;
+
+const status = (t) => { $("status").textContent = t; };
+const clear = () => { px32.fill(0xFF000000); dirty = true; };
+clear();
+
+const rgb = (hi, lo) => {                             // RGB565 -> the canvas's ABGR
+  const v = hi << 8 | lo, r = v >> 11 & 31, gr = v >> 5 & 63, b = v & 31;
+  return (0xFF000000 | (b << 3 | b >> 2) << 16 | (gr << 2 | gr >> 4) << 8 | (r << 3 | r >> 2)) >>> 0;
+};
+
+function unpack7(d, from, to) {                       // a byte of the top bits, then up to 7 low bytes
+  const o = [];
+  for (let i = from; i < to;) {
+    const k = Math.min(8, to - i), msb = d[i];
+    for (let j = 1; j < k; j++) o.push(d[i + j] | (msb >> (j - 1) & 1) << 7);
+    i += k;
+  }
+  return o;
+}
+
+function onMessage(e) {
+  const d = e.data;
+  if (d.length < 6 || d[0] !== 0xF0 || d[1] !== 0x7D || d[2] !== 0x53 || d[3] !== 0x43) return;
+  const t = String.fromCharCode(d[4]), r = unpack7(d, 5, d.length - 1);
+  if (!frames++) { $("idle").hidden = true; status("Mirroring " + inp.name); }
+  if (t === "R") clear();
+  else if (t === "F") {
+    const [x, y, w, h, hi, lo] = r, c = rgb(hi, lo);
+    for (let j = y; j < Math.min(240, y + h); j++) px32.fill(c, j * 240 + x, j * 240 + Math.min(240, x + w));
+    dirty = true;
+  } else if (t === "W") win = { x: r[0], y: r[1], w: r[2], h: r[3], p: 0 };
+  else if (t === "D" && win) {
+    const put = (c) => {
+      const x = win.x + win.p % win.w, y = win.y + (win.p / win.w | 0);
+      if (x < 240 && y < 240) px32[y * 240 + x] = c;
+      win.p++;
+    };
+    for (let i = 0; i < r.length;) {
+      const c = r[i];
+      if (c & 128) { const col = rgb(r[i + 1], r[i + 2]); for (let n = (c & 127) + 1; n--;) put(col); i += 3; }
+      else { for (let n = 0; n <= c; n++) put(rgb(r[i + 1 + 2 * n], r[i + 2 + 2 * n])); i += 1 + 2 * (c + 1); }
+    }
+    dirty = true;
+  }
+}
+
+function paint() {
+  if (dirty) { g.putImageData(img, 0, 0); dirty = false; }
+  requestAnimationFrame(paint);
+}
+requestAnimationFrame(paint);
+
+const send = (c) => { try { if (out) out.send([...HDR, c, 0xF7]); } catch (_) { /* (unplugged) */ } };
+
+function start() {                                    // ask for the whole screen, then keep it alive (6 s timeout)
+  if (!out || on) return;
+  on = true;
+  send(1);
+  clearInterval(timer);
+  timer = setInterval(() => send(2), 2000);
+}
+function stop() {
+  if (!on) return;
+  on = false;
+  clearInterval(timer);
+  send(0);
+}
+
+function ports() {                                    // the ports that have both an input and an output
+  const sel = $("port"), keep = sel.value;
+  const outs = [...access.outputs.values()];
+  sel.innerHTML = "";
+  for (const i of access.inputs.values()) {
+    if (i.state === "disconnected" || !outs.some((o) => o.name === i.name && o.state !== "disconnected")) continue;
+    sel.add(new Option(i.name, i.name));
+  }
+  const names = [...sel.options].map((o) => o.value);
+  if (names.includes(keep)) sel.value = keep;
+  else {
+    const fm1 = names.findIndex((n) => /elixir|kettle|fm-1|felucca|usb-midi/i.test(n));
+    if (fm1 >= 0) sel.selectedIndex = fm1;
+  }
+  sel.disabled = !names.length;
+  $("portwrap").hidden = names.length < 2;          // (one port: nothing to pick)
+  return names.length;
+}
+
+function open(name) {
+  stop();
+  if (inp) inp.onmidimessage = null;
+  inp = [...access.inputs.values()].find((i) => i.name === name && i.state !== "disconnected");
+  out = [...access.outputs.values()].find((o) => o.name === name && o.state !== "disconnected");
+  if (!inp || !out) { inp = out = null; status("No MIDI port found: plug the FM-1 in."); return; }
+  inp.onmidimessage = onMessage;
+  frames = 0;
+  clear();
+  $("idle").hidden = false;
+  $("idle").textContent = "Waiting for the FM-1…";
+  $("full").disabled = false;
+  status("Connecting to " + name + "…");
+  start();
+  setTimeout(() => {                                  // nothing came back: older firmware, or the wrong port
+    if (on && inp && inp.name === name && !frames)
+      status("No picture from " + name + ". Is Elixir 1.6 or later on it, and is this the FM-1's port?");
+  }, 2500);
+}
+
+$("connect").onclick = async () => {
+  if (!navigator.requestMIDIAccess) {
+    status("This browser has no Web MIDI. Use Chrome or Edge on a computer.");
+    return;
+  }
+  if (!access) {
+    try { access = await navigator.requestMIDIAccess({ sysex: true }); }
+    catch (e) { status("MIDI access was refused. Allow MIDI (SysEx) for this page in the browser's site settings."); return; }
+    access.onstatechange = () => {
+      const had = inp && inp.name;
+      ports();
+      if (had && ![...access.inputs.values()].some((i) => i.name === had && i.state !== "disconnected")) {
+        on = false;
+        clearInterval(timer);
+        inp = out = null;
+        $("idle").hidden = false;
+        $("idle").textContent = "Disconnected";
+        status("The FM-1 was disconnected.");
+      }
+    };
+  }
+  if (!ports()) { status("No MIDI port found: plug the FM-1 in, then press Connect."); return; }
+  $("connect").textContent = "Reconnect";
+  open($("port").value);
+};
+$("port").onchange = () => open($("port").value);
+$("full").onclick = () => $("stage").requestFullscreen();
+
+// mirroring only while it can be seen: a forgotten tab doesn't keep slowing USB MIDI out
+document.addEventListener("visibilitychange", () => {
+  if (!inp) return;
+  if (document.hidden) stop();
+  else { frames = 0; start(); }
+});
+addEventListener("pagehide", stop);
+</script>
+</body>
+</html>

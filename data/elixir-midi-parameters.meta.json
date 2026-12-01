@@ -1,9 +1,9 @@
 {
  "schemaVersion": 1,
  "file": "elixir-midi-parameters.json",
- "firmwareVersion": "v1.5.4",
- "sourceRevision": "243d14a71f3d",
- "sha256": "f868561585a09ce5bd99af4d30a00de73e14534361e334a606347ef0aee72255",
+ "firmwareVersion": "v1.6",
+ "sourceRevision": "3c689698f694",
+ "sha256": "c01467483177f655625417166ff054c80de41a1e584eef65353b13c6251bb0f0",
  "parameterCount": 310,
  "csv": "elixir-midi-parameters.csv",
  "sources": [
