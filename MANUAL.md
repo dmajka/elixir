@@ -831,7 +831,7 @@ The FX sends feed the bus and the delay sends feed the delay; the ROUTING page s
 
 **DELAY (1/2):**
 
-- **Mode:** OFF (the first, and a new kit's), MONO, PING PONG, TAPE, TAPE PP or GRAIN ([below](#the-grain-delay-from-10)). Changing it fades the echoes out over a few milliseconds, clears the line and fades its input back in, so the switch doesn't click; the new mode's first echoes come about 20 ms after the turn. OFF keeps every other setting: pick a mode again and the delay is as it was. A saved kit keeps its mode; the init kit, and an LXR or factory kit without a delay, load with OFF.
+- **Mode:** OFF (the first), MONO (a new kit's, from 1.6.1), PING PONG, TAPE, TAPE PP or GRAIN ([below](#the-grain-delay-from-10)). Changing it fades the echoes out over a few milliseconds, clears the line and fades its input back in, so the switch doesn't click; the new mode's first echoes come about 20 ms after the turn. OFF keeps every other setting: pick a mode again and the delay is as it was. A saved kit keeps its mode. The init kit (a new project, CLEAR KIT) starts with the delay on from 1.6.1: MONO, Sync on at 1/8, Level 64, so a track's delay send is heard right away. An LXR or factory kit without a delay loads with OFF.
 - **Sync** ON turns Time into note values at the tempo: 1/32, 1/16T, 1/16, 1/8T, 1/16., 1/8, 1/4T, 1/8., 1/4, 1/2T, 1/4., 1/2 (each detent of Time the next one; a value too long for the line plays at half, the card shows /2 or /4; a tempo change follows).
 - **Time:** from 0.6 ms to the line's most (0.74 s; half a side in PING PONG; twice in the TAPE modes), finer at the short end. The card shows milliseconds, or the note value with Sync on.
 - **Level:** how loud the echoes are. 0: the delay is off.

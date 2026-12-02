@@ -68,6 +68,8 @@ static uint32_t init_kit_k(uint32_t p)
         return 64;                                   /* (27a: the insert's knobs, its type OFF; 25b: LFO 2's rate) */
     if (p == PAR_DLY_ROUTE)                          /* (1.0 Phase 16: PARALLEL) */
         return 64;
+    if (p == PAR_DSYNC)                              /* (1.6.1: the delay synced, kit_init_values) */
+        return 1;
     return p == PAR_REV_SIZE ? 64u : p == PAR_REV_DAMP ? 48u : p == PAR_REV_LEVEL ? 100u : 0u;
 }
 /* 1.0 Phase 16: a kit stored before a value was added (its first `have` values, kit layout): the values past it that
@@ -86,6 +88,9 @@ static void kit_init_values(uint8_t *p)              /* the init kit (CLEAR KIT)
         p[i] = (uint8_t)(i >= END_OF_SOUND_PARAMETERS ? init_kit_k(kit_par(i))
                          : i + 8u < sizeof INIT_KIT ? INIT_KIT[i + 8u] : 0u);
     dly_migrate(p, 0, 0);                            /* (1.0: the delay's medium settings, off) */
+    p[PAR_FX_DELAY_TYPE] = DELAY_NORMAL;             /* 1.6.1: on, so a track's delay send is heard (user's default): */
+    p[PAR_DLY_TIME] = 58;                            /* .. MONO, SYNC 1/8 (ui.c sync_detent's middle), LEVEL 64 */
+    p[PAR_DLY_LEVEL] = 64;
 }
 static void kit_init_par(void)                       /* the init kit into the edit buffer */
 {

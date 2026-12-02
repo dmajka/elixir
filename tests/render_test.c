@@ -473,6 +473,7 @@ static void band_run(uint32_t ty, uint32_t band, uint32_t fb, int32_t *pk, doubl
     uint32_t b, i, nb = FS * 4u / BLOCK, rng = 1u, tn = 0;
     double acc = 0;
     par_set(PAR_FX_DELAY_TYPE, ty);
+    par_set(PAR_DSYNC, 0);                           /* (1.6.1: the init kit's delay is synced: TIME as ms here) */
     par_set(PAR_DLY_TIME, 30);
     par_set(PAR_DLY_FB, fb);
     par_set(PAR_DLY_TONE, 127);
@@ -1157,8 +1158,9 @@ int main(int argc, char **argv)
             par_set(PAR_FX_SEND1 + v, 127);
             par_set(PAR_REV_SEND1 + v, 0);
         }
-        par_set(PAR_FX_DELAY_TYPE, DELAY_NORMAL);    /* (1.0: the init kit's MODE is OFF) */
-        par_set(PAR_DLY_LEVEL, 64);                  /* (1.0: the always-on delay) */
+        par_set(PAR_FX_DELAY_TYPE, DELAY_NORMAL);    /* (1.0: the always-on delay, MONO) */
+        par_set(PAR_DSYNC, 0);                       /* (1.6.1: the init kit's is synced; TIME as ms here) */
+        par_set(PAR_DLY_LEVEL, 64);
         par_set(PAR_DLY_TIME, 100);
         par_set(PAR_DLY_FB, 90);
         master_q12 = 1024;

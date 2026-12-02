@@ -4541,7 +4541,14 @@ static void phase_016t2(void)                        /* 0.16-test2: FX's page or
         ok &= par[PAR_FX_DELAY_TYPE] == DELAY_GRAIN;
         check(ok, "FX: DELAY MODE turns OFF, MONO, PING PONG, TAPE, TAPE PP, GRAIN");
         kit_init_values(ik);
-        check(ik[kit_idx(PAR_FX_DELAY_TYPE)] == DELAY_OFF, "FX: the init kit's delay MODE is OFF");
+        check(ik[kit_idx(PAR_FX_DELAY_TYPE)] == DELAY_NORMAL && ik[kit_idx(PAR_DSYNC)] == 1u && ik[kit_idx(PAR_DLY_LEVEL)] == 64u,
+              "FX: the init kit's delay MONO, SYNC on, LEVEL 64 (1.6.1)");
+        {
+            char nb[16];
+            card_value(nb, sizeof nb, PAR_DLY_TIME, ik[kit_idx(PAR_DLY_TIME)]);
+            printf("  the init kit's delay TIME %u: %s\n", ik[kit_idx(PAR_DLY_TIME)], nb);
+            check(!strcmp(nb, "1/8") || !fx.d_sync, "FX: the init kit's delay TIME 1/8 (1.6.1)");
+        }
         par_set(PAR_FX_DELAY_TYPE, DELAY_OFF);
         par_set(PAR_DLY_LEVEL, 100);
         ui.force = 1;
@@ -10127,6 +10134,8 @@ static void phase_100_13(void)
     fx_fresh(DELAY_GRAIN);
     memset(&gs, 0, sizeof gs);
     check(fx.delay_type == DELAY_GRAIN && is_grain() && !is_tape(), "GRAIN plays");
+    par_set(PAR_DSYNC, 0);                           /* (1.6.1: the init kit's delay is synced: POSITION in ms here) */
+    run_ms(5);
     /* the cards */
     card_name(b, sizeof b, PAR_DLY_TIME);
     ok = !strcmp(b, "Position");
