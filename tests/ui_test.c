@@ -4541,7 +4541,9 @@ static void phase_016t2(void)                        /* 0.16-test2: FX's page or
         ok &= par[PAR_FX_DELAY_TYPE] == DELAY_GRAIN;
         check(ok, "FX: DELAY MODE turns OFF, MONO, PING PONG, TAPE, TAPE PP, GRAIN");
         kit_init_values(ik);
-        check(ik[kit_idx(PAR_FX_DELAY_TYPE)] == DELAY_OFF, "FX: the init kit's delay MODE is OFF");
+        check(ik[kit_idx(PAR_FX_DELAY_TYPE)] == DELAY_NORMAL && ik[kit_idx(PAR_DSYNC)] == 1 &&
+                  ik[kit_idx(PAR_DLY_LEVEL)] == 64 && ik[kit_idx(PAR_DLY_TIME)] == 58,
+              "FX: the init kit's delay is MONO, synced 1/8, level 64");
         par_set(PAR_FX_DELAY_TYPE, DELAY_OFF);
         par_set(PAR_DLY_LEVEL, 100);
         ui.force = 1;
@@ -8416,7 +8418,7 @@ static void phase_100_2(void)
     shot("fine-adjust");
     release(B_OCTDN);
     check(!ui.fine && ui.mode == M_HOME, "OCT- let go: nothing else");
-    /* HOME: GRID > PATTERNS > LOAD > SONG. LOAD's Type: KIT, MORPH, SOUND, PROJECT; KIT From SLOTS, LIBRARY,
+    /* HOME: GRID > PATTERNS > SONG (LOAD: SAVE's second page). LOAD's Type: KIT, MORPH, SOUND, PROJECT; KIT From SLOTS, LIBRARY,
      * FACTORY; SOUND's knobs Type, Track, Slot. SAVE's Type: the same, then PATTERN, SONG */
     {
         uint16_t pp[4];
@@ -8424,7 +8426,11 @@ static void phase_100_2(void)
         check(ui.mode == M_PATTERN, "HOME twice: the patterns");
         ui.io_type = IO_SONG;
         press(B_HOME);
-        check(ui.mode == M_LOAD && ui.io_type == IO_KIT, "HOME three times: LOAD (no SONG there: KIT)");
+        check(ui.mode == M_SONG, "HOME three times: the song (no LOAD between)");
+        press(B_HOME);
+        check(ui.mode == M_HOME, "HOME four times: the grid");
+        io_open(M_LOAD, ui.io_type);
+        check(ui.mode == M_LOAD && ui.io_type == IO_KIT, "LOAD (no SONG there: KIT)");
         check(vp_max(VP_IO_TYPE) == 3u && vp_get(VP_IO_TYPE) == 0u, "LOAD: four types, KIT first");
         turn(EN_K1, 1);
         check(ui.io_type == IO_MORPH, "LOAD: MORPH after KIT");
@@ -8464,9 +8470,7 @@ static void phase_100_2(void)
             turn(EN_K1, -1);
         }
         press(B_HOME);
-        check(ui.mode == M_SONG, "LOAD, HOME: the song");
-        press(B_HOME);
-        check(ui.mode == M_HOME, "the song, HOME: the grid");
+        check(ui.mode == M_HOME, "LOAD, HOME: the grid");
         press(B_SAVE);
         check(ui.mode == M_SAVE && vp_max(VP_IO_TYPE) == 5u, "SAVE: six types");
         turn(EN_K1, 4);
@@ -8955,7 +8959,7 @@ static void phase_100_4(void)
     page_params(pp);
     check(pp[0] == VP_RCH, "CONFIG: REMOTE at CF_REMOTE");
     goto_mode(B_HOME, M_HOME);
-    check(P_FX[FXPG_RSEND2][3] == VP_MVOL && P_MIXER[NMIXER - 1u][3] == VP_MVOL, "FX, MIXER: Volume after the reverb's");
+    check(P_FX[FXPG_RSEND2][3] == VP_MVOL && P_MIXER[0][0] == VP_MVOL, "FX, MIXER: Volume after the reverb's");
     vp_set(VP_MVOL, 127);
     run_ms(30);
 }
@@ -10054,8 +10058,7 @@ static void phase_100_16(void)
     {
         uint8_t l[NFXPG];
         uint32_t n, j, rt = 99, ds = 99, di = 99;
-        ok = NMIXER == 10u && P_MIXER[6][0] == PAR_DSEND1 && P_MIXER[7][2] == PAR_DLY_LEVEL &&
-             !strcmp(MIXER_TITLE[3], "MIXER: DLY SEND");
+        ok = NMIXER == 2u && P_MIXER[0][2] == PAR_DLY_LEVEL && !strcmp(MIXER_TITLE[0], "MIXER");
         n = fx_shown(l);
         for (j = 0; j < n; j++) {
             rt = l[j] == FXPG_ROUTE ? j : rt;
@@ -10065,10 +10068,10 @@ static void phase_100_16(void)
         ok &= di < rt && l[rt - 1u] == FXPG_COMP2 && l[rt + 1u] == FXPG_FSEND && ds < n && l[ds + 1u] == FXPG_DSEND2 && l[ds + 2u] == FXPG_RSEND;
         check(ok, "the mixer's DLY SEND pages; FX: ROUTING before the sends (1.4.1), DELAY SEND between FX's and REVERB's");
         ui.mode = M_MIXER;
-        ui.page = 6;
+        ui.page = 0;
         ui.force = 1;
         run_ms(100);
-        shot("mixer-dly-send");
+        shot("mixer");
         ui.mode = M_FX;
         ui.page = rt;
         ui.force = 1;
@@ -10137,6 +10140,8 @@ static void phase_100_13(void)
     card_name(b, sizeof b, PAR_DSAT);
     ok &= !strcmp(b, "Scatter");
     check(ok, "GRAIN's cards: Position, Size, Density, Scatter");
+    par_set(PAR_DSYNC, 0);
+    fx.d_sync = 0;
     card_value(b, sizeof b, PAR_DLY_WOW, 0);
     printf("  SIZE 0 %s", b);
     ok = !strcmp(b, "10 ms");
@@ -12720,9 +12725,11 @@ static void phase_15_glo(void)
     goto_mode(B_GLO, M_MIXER);
     ui.track = 0;
     black(2);
-    ok = sq.muted == 4u && ui.track == 0u && ui.mode == M_MIXER;
+    ok = sq.muted == 0u && ui.track == 2u && ui.mode == M_MIXER && !ui.mx_page;
     black(2);
-    check(ok && sq.muted == 0u, "1.5: MIXER: a track key mutes its track, again unmutes (the track stays)");
+    check(ok && sq.muted == 0u && ui.mx_page == 1u, "MIXER: a track key selects it, again: the other page (no mute)");
+    black(2);
+    ui.track = 0;
     goto_mode(B_GLO, M_CONFIG);
     black(5);
     check(sq.muted == 32u, "1.5: CONFIG: the same");
@@ -12739,8 +12746,8 @@ static void phase_15_glo(void)
     hold(B_GLO);
     ok = ui.mode == M_MIXER;
     run_ms(500);
-    black(0);
-    ok &= sq.muted == 1u;
+    black(3);
+    ok &= ui.track == 3u;
     release(B_GLO);
     check(ok && ui.mode == M_SOUND && ui.sect == S_SENDS && ui.page == pg, "1.5: GLO held: the mixer, back as it lets go");
     sq.muted = 0;
@@ -13869,19 +13876,59 @@ int main(int argc, char **argv)
     goto_mode(B_HOME, M_HOME);
     black(0);
     goto_mode(B_GLO, M_MIXER);
-    turn(EN_SELECT, 4);
-    shot("mixer-fx-send");
-    turn(EN_K1, 40);
-    check(par[PAR_FX_SEND1] >= 40, "the mixer's K1: D1's FX send");
-    turn(EN_SELECT, 4);                             /* (1.0 Phase 16: past DLY SEND's two) */
-    turn(EN_K1, 30);
-    check(par[PAR_REV_SEND1] >= 30, "the mixer's K1: D1's reverb send");
+    turn(EN_K4, 40);                                  /* (D1 selected: its dials: Volume, Reverb, Delay, FX) */
+    check(par[PAR_FX_SEND1] >= 40, "the mixer's K4: D1's FX send");
+    turn(EN_K3, 25);
+    check(par[PAR_DSEND1] >= 25, "the mixer's K3: D1's delay send");
+    turn(EN_K2, 30);
+    check(par[PAR_REV_SEND1] >= 30, "the mixer's K2: D1's reverb send");
+    black(0);                                         /* (the selected drum tapped again: Pan, Cutoff, Resonance, Bits) */
+    check(ui.mx_page == 1u && !(sq.muted & 1u), "the mixer: a drum's key again: the second page, no mute");
+    hold(B_OCTUP);                                    /* OCT+ held: a drum key mutes (again: not) */
+    black(0);
+    check((sq.muted & 1u) && ui.mx_page == 1u, "the mixer: OCT+ and a drum key: muted");
+    black(0);
+    check(!(sq.muted & 1u), "the mixer: OCT+ and the key again: unmuted");
+    release(B_OCTUP);
+    shot("mixer-held");
+    turn(EN_SELECT, 1);                               /* the effects' page: REVERB, DELAY, FX BUS, DIRT rows */
+    {
+        uint16_t pp[4];
+        page_params(pp);
+        check(ui.page == 1u && pp[0] == PAR_REV_TYPE && pp[3] == PAR_REV_LEVEL, "the mixer's 2nd page: the REVERB row");
+        press(B_OCTUP);
+        page_params(pp);
+        check(pp[0] == PAR_FX_DELAY_TYPE && pp[1] == PAR_DSYNC && pp[2] == PAR_DLY_TIME && pp[3] == PAR_DLY_LEVEL,
+              "OCT+: the DELAY row");
+        press(B_OCTUP);
+        par_set(PAR_FX_TYPE, FX_PHASER);
+        run_ms(100);
+        page_params(pp);
+        check(pp[0] == PAR_FX_TYPE && pp[1] == PAR_FX_P1 && pp[3] == PAR_FX_P3, "OCT+: the FX BUS row, its type's knobs");
+        shot("mixer-fx-row3");
+        press(B_OCTUP);
+        page_params(pp);
+        check(ui.mx_row == 3u && pp[0] == PAR_MDIRT && pp[1] == PAR_FXDIRT && pp[3] == VP_NONE, "OCT+ on the DIRT row");
+        press(B_OCTDN);
+        check(ui.mx_row == 3u, "OCT- leaves the row");
+        press(B_OCTUP);
+        page_params(pp);
+        check(ui.mx_row == 0u && pp[0] == PAR_REV_TYPE, "OCT+ on the last row wraps to the first");
+        par_set(PAR_FX_TYPE, FX_OFF);
+        turn(EN_SELECT, -1);
+    }
+    {
+        uint32_t f0 = par[PAR_FILTER_FREQ_1];
+        turn(EN_K2, -10);
+        check(par[PAR_FILTER_FREQ_1] < f0 && par[PAR_REV_SEND1] >= 30, "the mixer's K2 on page 2: D1's filter cutoff");
+    }
     keys |= 1u << WHITE_KEY[2];                       /* a lock on step 3: D1's reverb send */
     web_keys(keys);
     run_ms(40);
-    turn(EN_K1, 20);
+    black(0);
+    turn(EN_K2, 20);
     shot("mixer-rev-send-lock");
-    keys &= ~(1u << WHITE_KEY[2]);
+    keys &= ~((1u << WHITE_KEY[2]) | (1u << BLACK_KEY[0]));
     web_keys(keys);
     run_ms(40);
     {

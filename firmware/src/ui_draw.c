@@ -204,10 +204,7 @@ static void title_text(char *b, uint32_t n, uint32_t *pg, uint32_t *np)
         }
         break;
     }
-    case M_MIXER:
-        put_str(b, MIXER_TITLE[(ui.page % NMIXER) / 2u], n);
-        put_str(b + str_len(b), ui.page % 2u ? " (2/2)" : " (1/2)", n - str_len(b));
-        break;
+    case M_MIXER: put_str(b, MIXER_TITLE[ui.page % NMIXER], n); break;
     case M_CONFIG: put_str(b, CONFIG_TITLE[ui.page % NCONFIG], n); break;
     case M_SAVE: put_str(b, "SAVE ", n); put_str(b + 5, IO_NAME[ui.io_type], n - 5); break;
     case M_LOAD: put_str(b, "LOAD ", n); put_str(b + 5, IO_NAME[ui.io_type], n - 5); break;
@@ -1513,6 +1510,121 @@ static void draw_mixer(int32_t y0)
     }
 }
 
+/* the mixer: one page, the seven drum sounds' volumes; a black key held lights its sound and opens its four dials
+ * (Volume, Reverb, Delay, FX send), the knobs 1..4 */
+static const int8_t SIN10[10] = {0, 17, 34, 50, 64, 77, 87, 94, 98, 100};   /* sin(0..90 deg, 10 deg steps) * 100 */
+static int32_t sin100(int32_t d)
+{
+    int32_t q;
+    d %= 360;
+    q = d % 180;
+    q = q > 90 ? 180 - q : q;
+    q = SIN10[q / 10] + ((q % 10) * (q >= 90 ? 0 : SIN10[q / 10 + 1] - SIN10[q / 10])) / 10;
+    return d >= 180 ? -q : q;
+}
+static void draw_dial(int32_t cx, int32_t cy, int32_t r, uint32_t val, uint32_t mx, uint16_t c)
+{
+    int32_t i, steps = 27, on = mx ? (int32_t)(val * 27u / mx) : 0, px = 0, py = 0;
+    for (i = 0; i <= steps; i++) {
+        int32_t a = 135 + i * 10, x = cx + sin100(a + 90) * r / 100, y = cy + sin100(a) * r / 100;
+        if (i)
+            cv_line_t(px, py, x, y, i <= on ? c : T_DIM, 2);
+        px = x;
+        py = y;
+    }
+    {
+        int32_t a = 135 + on * 10;
+        cv_line_t(cx, cy, cx + sin100(a + 90) * (r - 4) / 100, cy + sin100(a) * (r - 4) / 100, c, 1);
+    }
+}
+static uint32_t mixer_page_sig(void)
+{
+    uint32_t v, s = 7, t;
+    int h = (int)mixer_sel();
+    for (t = 0; t < NTRACK; t++) {
+        v = track_voice(t);
+        s = sig_add(s, par[PAR_VOL1 + v] | (uint32_t)(voice_peak[v] >> 11) << 8 | ((seq_mutes() >> t) & 1u) << 16);
+    }
+    s = sig_add(s, (uint32_t)(h + 1) | (uint32_t)ui.mx_page << 8);
+    if (mx_fxpage()) {
+        uint16_t pp[4];
+        uint32_t r, k;
+        s = sig_add(s, 0x100u | ui.mx_row | (uint32_t)fx.type << 4 | (uint32_t)fx.d_sync << 8);
+        for (r = 0; r < 4u; r++) {
+            mx_row_params(r, pp);
+            for (k = 0; k < 4u; k++)
+                s = sig_add(s, pp[k] == VP_NONE ? 0xFFFFu : (pp[k] << 8 ^ vp_get(pp[k])));
+        }
+    }
+    return s;
+}
+/* the effects' page: four rows, REVERB, DELAY, FX BUS, DIRT, of four dials; the row the knobs have is lit */
+static void card_value(char *b, uint32_t n, uint32_t p, uint32_t v);
+#define NEON RGB(255, 20, 147)
+static void draw_mixer_fx(void)
+{
+    static const char *const RN[4] = {"REVERB", "DELAY", "FX BUS", "DIRT"};
+    uint16_t pp[4];
+    uint32_t r, k;
+    for (r = 0; r < 4u; r++) {
+        int32_t y = 2 + (int32_t)r * 48;
+        int on = r == ui.mx_row;
+        uint16_t bg = on ? T_SURF : T_BG, c = on ? T_ACCENT : T_MID;
+        mx_row_params(r, pp);
+        if (on) {
+            cv_rrect(0, y - 1, 240, 46, 5, T_ACCENT, T_BG);
+            cv_rrect(2, y + 1, 236, 42, 4, T_SURF, T_ACCENT);
+        }
+        text_c(2, y + 28, 56, &AF_S, RN[r], NEON, bg);
+        for (k = 0; k < 4u; k++) {
+            uint32_t mn, mx, v;
+            int32_t cx = 30 + (int32_t)k * 60;
+            if (pp[k] == VP_NONE)
+                continue;
+            mn = vp_min(pp[k]);
+            mx = vp_max(pp[k]);
+            v = vp_get(pp[k]);
+            if (mx - mn < 127u || pp[k] == PAR_MDIRT) {   /* not a 0..127 value: its name, in place of the dial */
+                char b[24];
+                card_value(b, sizeof b, pp[k], v);
+                text_c(cx - 28, y + 13, 56, &AF_S, b, c, bg);
+            } else {
+                char nm[24];
+                draw_dial(cx, y + 21, 11, v - mn, mx - mn, c);
+                card_name(nm, sizeof nm, pp[k]);
+                text_c(cx - 28, y + 28, 56, &AF_S, nm, c, bg);
+            }
+        }
+    }
+}
+static void draw_mixer_page(int32_t y0)
+{
+    int32_t h = (int32_t)mixer_sel(), t;
+    (void)y0;
+    if (mx_fxpage()) {
+        draw_mixer_fx();
+        return;
+    }
+    for (t = 0; t < (int32_t)NTRACK; t++) {
+        uint32_t v = track_voice((uint32_t)t);
+        int32_t x = 2 + t * 34, bh = (int32_t)par[PAR_VOL1 + v] * 90 / 127;
+        int muted = (seq_mutes() >> t) & 1u;
+        uint16_t c = muted ? T_DIM : TRACK_COL[t];
+        if (t == h)
+            cv_rrect(x - 1, 6, 32, 100, 4, c, T_BG);
+        cv_rrect(x + (t == h), 8 + (t == h), 28 - 2 * (t == h), 96 - 2 * (t == h), 3, T_SURF, t == h ? c : T_BG);
+        cv_rect(x + 3, 101 - bh, 24, bh, ux_mix(T_SURF, c, t == h ? 80 : 55));
+        if (!muted && voice_peak[v] > 0) {
+            int32_t pk = voice_peak[v] * 90 / 32768;
+            if (pk > 0)
+                cv_rect(x + 3, 101 - pk, 24, 2, T_ACCENT);
+        }
+        if (t == h)
+            cv_rrect(x + 1, 109, 28, 17, 4, c, T_BG);
+        text_c(x - 2, 110, 34, &AF_S, VOICE_SHORT[t], t == h ? T_BG : c, t == h ? c : T_BG);
+    }
+}
+
 static void draw_fx(int32_t y0)
 {
     (void)y0;
@@ -2218,8 +2330,8 @@ static void draw_body(void)
             break;
         case M_MIXER: {
             uint32_t v;
-            fn = draw_mixer;
-            s = sig_add(mixer_sig(), ui.page);
+            fn = draw_mixer_page;
+            s = sig_add(mixer_page_sig(), 0);
             (void)v;
             break;
         }
@@ -2339,7 +2451,8 @@ static void draw_body(void)
         draw_crumbs();
         return;
     }
-    body_full = fn == draw_config_help && (ui.page % NCONFIG == CF_LOAD || ui.page % NCONFIG == CF_ABOUT);   /* (1.0:
+    body_full = (fn == draw_config_help && (ui.page % NCONFIG == CF_LOAD || ui.page % NCONFIG == CF_ABOUT)) ||
+                (fn == draw_mixer_page && mx_fxpage());   /* (1.0:
                                                       * ABOUT too: no knobs, no empty cards' row) */
     if (fn == draw_config_help) {                    /* (1.5: CONFIG: the crumbs, the page under them) */
         if (region(R_BODY, s)) {
@@ -2377,7 +2490,7 @@ static void card_name(char *b, uint32_t n, uint32_t p)
         put_str(b, "Dly level", n);
         return;
     }
-    if (p == PAR_MDIRT_AMT && ui.mode != M_FX) {     /* (1.4: WEAR's; on the FX page DIRT's title names it) */
+    if (p == PAR_MDIRT_AMT && ui.mode != M_FX && ui.mode != M_MIXER) {     /* (1.4: WEAR's; on the FX page DIRT's title names it) */
         put_str(b, "Dirt", n);
         return;
     }
@@ -3511,8 +3624,11 @@ static void draw_card(uint32_t k, uint32_t p)
     s = sig_add(s, ui.msel | (uint32_t)pfs.m[p >= VP_M1 && p <= VP_M4 ? p - VP_M1 : ui.msel & 3u].par << 4 |
                        (uint32_t)shown_pat()->gen[ui.track][0] << 20 |
                        (uint32_t)(shown_pat()->rat[ui.track][ui.step & 63u] & RAT_BOUNCE) << 21);
-    s = sig_add(s, ins[track_voice(ui.track)].type | (uint32_t)idle << 8);   /* (27a: the insert's knobs are named
+    s = sig_add(s, ins[track_voice(ui.track)].type | (uint32_t)idle << 8);
+                                                                              /* (27a: the insert's knobs are named
                                                                               * by its type) */
+    if (ui.mode == M_MIXER)
+        s = sig_add(s, mixer_sel() | (uint32_t)mx_fxpage() << 8);
     card_name(nm, sizeof nm, p);
     card_value(v, sizeof v, p, val);
     {                                                /* (31: and the text itself: a model's knobs have its names, */
@@ -3525,6 +3641,16 @@ static void draw_card(uint32_t k, uint32_t p)
     if (!region(R_CARD0 + k, s))
         return;
     cv_begin(60, CARD_H, T_BG);
+    if (ui.mode == M_MIXER && !mx_fxpage() && p != VP_NONE) {        /* the mixer: a dial in the selected drum's colour */
+        static const char *const NM[2][4] = {{"Vol", "Rev", "Dly", "FX"}, {"Pan", "Cutoff", "Reso", "Bits"}};
+        uint16_t c = TRACK_COL[mixer_sel()];
+        cv_rrect(2, 2, 56, CARD_H - 6, 5, T_SURF, T_BG);
+        draw_dial(30, 28, 20, val, mx, c);
+        text_c(2, 52, 56, &AF_S, NM[ui.mx_page][k], c, T_SURF);
+        cv_rect(26, 0, 8, 2, hot ? T_ACCENT : T_LINE);
+        cv_blit((uint32_t)x0, CARD_Y);
+        return;
+    }
     if (idle) {                                      /* (0.19: a model's own sound: this knob unheard, locked; 40: a
                                                       * knob not yet in use) */
         uint16_t f = ux_mix(T_BG, T_SURF, 50);

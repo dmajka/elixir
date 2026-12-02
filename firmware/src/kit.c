@@ -86,6 +86,10 @@ static void kit_init_values(uint8_t *p)              /* the init kit (CLEAR KIT)
         p[i] = (uint8_t)(i >= END_OF_SOUND_PARAMETERS ? init_kit_k(kit_par(i))
                          : i + 8u < sizeof INIT_KIT ? INIT_KIT[i + 8u] : 0u);
     dly_migrate(p, 0, 0);                            /* (1.0: the delay's medium settings, off) */
+    p[kit_idx(PAR_DLY_TIME)] = 58;                   /* the init kit's delay: MONO, synced to 1/8, level 64 */
+    p[kit_idx(PAR_DLY_LEVEL)] = 64;
+    p[kit_idx(PAR_DSYNC)] = 1;
+    p[kit_idx(PAR_FX_DELAY_TYPE)] = DELAY_NORMAL;
 }
 static void kit_init_par(void)                       /* the init kit into the edit buffer */
 {
@@ -346,7 +350,7 @@ static void dly_migrate(uint8_t *k, uint32_t sync, uint8_t *l2t)
         k[PAR_DLY_TIME] = 64;                        /* (~180 ms) */
         k[PAR_DLY_FB] = 50;
         k[PAR_DLY_TONE] = 100;
-        k[PAR_FX_DELAY_TYPE] = DELAY_OFF;            /* (1.0: MODE OFF, the user's default) */
+        k[PAR_FX_DELAY_TYPE] = DELAY_OFF;            /* (1.0: MODE OFF; kit_init_values: the init kit's own) */
     }
 }
 /* 1.5.1: the LFO SYNCs 14, 15 (voices.c SYNC_SCALE_X60) are 5/16 and 3/16 again. 1.5 had 8/1 and 16/1 there and

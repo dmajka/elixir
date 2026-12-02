@@ -172,6 +172,8 @@ static struct {
     uint8_t pset[4];                 /* .. 29: PERF's page in each set (PERFORM, 32: SPELLS, 40: WANDER, GLOBAL MOD) */
     uint8_t pcpat;                   /* 1.4: the pattern PROGRAM CHANGE OUT shows (the one playing as CONFIG opens) */
     uint8_t glo_back, glo_page;      /* 1.5: GLO held from another page: that mode + 1 (0: none), its page, */
+    uint8_t mx_row;                  /* the mixer's second page: the row the knobs and OCT+/- have (0 REVERB .. 3 DIRT) */
+    uint8_t mx_page;                 /* the mixer's page: 0 Vol Rev Dly FX, 1 Pan Cutoff Reso Bits */
     uint32_t glo_ms;                 /* .. and when GLO went down (held GLO_HOLD_MS: back there as it lets go) */
     uint8_t glo_cfg, glo_was;        /* 1.5.2: a tap opens CONFIG (Last page: GLO left there), and the GLO page
                                       * shown last as GLO went down (a hold leaves it so) */
@@ -644,19 +646,18 @@ static uint32_t fx_page(void)                        /* the page on screen (FXPG
     uint32_t n = fx_shown(l);
     return l[ui.page < n ? ui.page : n - 1u];
 }
-#define NMIXER 10u
-static const uint16_t P_MIXER[NMIXER][4] = {{PAR_VOL1, PAR_VOL2, PAR_VOL3, PAR_VOL4},
-                                            {PAR_VOL5, PAR_VOL6, PAR_FX_DRY_WET, VP_MASTER},
-                                            {PAR_PAN1, PAR_PAN2, PAR_PAN3, PAR_PAN4},
-                                            {PAR_PAN5, PAR_PAN6, PAR_REV_LEVEL, PAR_REV_SIZE},
-                                            {PAR_FX_SEND1, PAR_FX_SEND1 + 1, PAR_FX_SEND1 + 2, PAR_FX_SEND1 + 3},
-                                            {PAR_FX_SEND1 + 4, PAR_FX_SEND1 + 5, PAR_FX_DRY_WET, VP_NONE},
-                                            {PAR_DSEND1, PAR_DSEND1 + 1, PAR_DSEND1 + 2, PAR_DSEND1 + 3},   /* (1.0 */
-                                            {PAR_DSEND1 + 4, PAR_DSEND1 + 5, PAR_DLY_LEVEL, VP_NONE},   /* .. Phase 16) */
-                                            {PAR_REV_SEND1, PAR_REV_SEND1 + 1, PAR_REV_SEND1 + 2, PAR_REV_SEND1 + 3},
-                                            {PAR_REV_SEND1 + 4, PAR_REV_SEND1 + 5, PAR_REV_LEVEL, VP_MVOL}};
-static const char *const MIXER_TITLE[NMIXER / 2u] = {"MIXER: VOLUME", "MIXER: PAN", "MIXER: FX SEND",
-                                                     "MIXER: DLY SEND", "MIXER: REV SEND"};   /* (Phase 12: REV, so (1/2) fits) */
+#define NMIXER 2u
+#define mx_fxpage() (ui.mode == M_MIXER && ui.page % NMIXER == 1u)   /* the effects' page */
+static void mx_row_params(uint32_t r, uint16_t out[4]);
+/* one page, the seven drum sounds: the knobs are the selected sound's (or a held black key's, 1..7) Volume, Reverb,
+ * Delay and FX send, drawn as dials in its colour; with a black key held: Pan, Cutoff, Resonance, Bits */
+static const uint16_t P_MIXER[NMIXER][4] = {{VP_MVOL, PAR_REV_LEVEL, PAR_DLY_LEVEL, PAR_FX_DRY_WET}};
+static const char *const MIXER_TITLE[NMIXER] = {"MIXER", "EFFECTS"};
+static int mixer_held(void) { return ui.mx_page; }   /* 1: the second page (Pan, Cutoff, Reso, Bits) */
+static uint32_t mixer_sel(void)                      /* the drum the dials show: the held key's, else the track's */
+{
+    return ui.track;
+}
 #define NCONFIG 17u
 static const uint16_t P_CONFIG[NCONFIG][4] = {
     {PAR_BPM, PAR_SHUFFLE, PAR_FOLLOW, VP_PLAY},     /* (37: Play in place of Kit chg) */
@@ -760,7 +761,25 @@ static void page_params(uint16_t out[4])
         return;
     }
     case M_FX: p = P_FX[fx_page()]; break;
-    case M_MIXER: p = P_MIXER[ui.page % NMIXER]; break;
+    case M_MIXER: {
+        uint32_t v = track_voice(mixer_sel());
+        if (mx_fxpage()) {                           /* the effects' page: the row OCT+/- chose */
+            mx_row_params(ui.mx_row, out);
+            return;
+        }
+        if (ui.mx_page) {                            /* the second page: Pan, Cutoff, Resonance, Bits */
+            out[0] = (uint16_t)(v < 3u ? PAR_PAN1 + v : PAR_PAN4 + v - 3u);
+            out[1] = (uint16_t)(PAR_FILTER_FREQ_1 + v);
+            out[2] = (uint16_t)(PAR_RESO_1 + v);
+            out[3] = (uint16_t)(PAR_BITS1 + v);
+            return;
+        }
+        out[0] = (uint16_t)(PAR_VOL1 + v);
+        out[1] = (uint16_t)(PAR_REV_SEND1 + v);
+        out[2] = (uint16_t)(PAR_DSEND1 + v);
+        out[3] = (uint16_t)(PAR_FX_SEND1 + v);
+        return;
+    }
     case M_CONFIG: p = P_CONFIG[ui.page % NCONFIG]; break;
     case M_SAVE:
     case M_LOAD:
@@ -1046,6 +1065,23 @@ static const char *const FX_P_NAME[NFX][4] = {
     {"Attack", "Release", "Threshld", "Gain"}, {"Time", "Range", "Tone", "Feedback"},
     {"Rate", "Depth", "Feedback", "Center"}, {"Rate", "Depth", "Feedback", "Delay"},
     {"Rate", "Depth", "Delay", "Lo cut"}, {"Shift", "Fdbk", "Delay", "Spread"}};
+
+/* the mixer's effects page: four rows of four dials; the knobs have the row ui.mx_row. Row 3: the FX bus' TYPE, then
+ * its type's first three knobs (none with the bus OFF); row 4: bus dirt, master dirt type and amount */
+static void mx_row_params(uint32_t r, uint16_t out[4])
+{
+    static const uint16_t R[4][4] = {{PAR_REV_TYPE, PAR_REV_SIZE, PAR_REV_DAMP, PAR_REV_LEVEL},
+                                     {PAR_FX_DELAY_TYPE, PAR_DSYNC, PAR_DLY_TIME, PAR_DLY_LEVEL},
+                                     {PAR_FX_TYPE, VP_NONE, VP_NONE, VP_NONE},
+                                     {PAR_MDIRT, PAR_FXDIRT, PAR_MDIRT_AMT, VP_NONE}};
+    uint32_t i, t = fx.type < NFX ? fx.type : 0u;
+    for (i = 0; i < 4u; i++)
+        out[i] = R[r & 3u][i];
+    if ((r & 3u) == 2u && t != FX_DELAY)
+        for (i = 1; i < 4u; i++)
+            if (FX_P_NAME[t][i - 1u][0] != '-')
+                out[i] = (uint16_t)(PAR_FX_P1 + i - 1u);
+}
 
 /* a mod target's voice range (VEL DEST: its own; LFO TARGET: the voice PAR_VOICE_LFO picks) */
 static void target_range(uint32_t p, uint32_t *lo, uint32_t *hi)
@@ -3621,7 +3657,7 @@ static void black_down(uint32_t k)
             ca_out_key(t);
             return;
         }
-        if (ui.copy && ui.mode != M_PATTERN && !ui.ca) {   /* COPY + a track, then the target */
+        if (ui.copy && ui.mode != M_PATTERN && ui.mode != M_MIXER && !ui.ca) {   /* COPY + a track, then the target */
             ui.copy_used = 1;
             if (!ui.copy_src) {
                 ui.copy_src = (uint8_t)(t + 1u);
@@ -3638,6 +3674,14 @@ static void black_down(uint32_t k)
             if (ui.shift) {
                 ui.shift_used = 1;
                 solo_key(t);
+            } else if (ui.mode == M_MIXER && ui.copy) {   /* OCT+ held: the drum muted (again: not) */
+                ui.copy_used = 1;
+                sq.muted ^= (uint8_t)(1u << t);
+            } else if (ui.mode == M_MIXER) {
+                if (t == ui.track)                   /* the selected drum again: the other page */
+                    ui.mx_page ^= 1u;
+                else
+                    track_select(t);
             } else {
                 sq.muted ^= (uint8_t)(1u << t);
             }
@@ -3899,6 +3943,11 @@ static void button_down(uint32_t b)
             ui.force = 1;
             return;
         }
+        if (mx_fxpage()) {                            /* the mixer's effects: the row below (the last: the first) */
+            ui.mx_row = (uint8_t)((ui.mx_row + 1u) & 3u);
+            ui.force = 1;
+            return;
+        }
         if (ui.sb_open) {
             sb_close(1);
             return;
@@ -4050,10 +4099,7 @@ static void button_down(uint32_t b)
             perf_reset();
             return;
         }
-        if (ui.mode == M_PATTERN)                    /* (1.0: LOAD third, before SONG) */
-            io_open(M_LOAD, ui.io_type);
-        else
-            mode_set(ui.mode == M_HOME ? M_PATTERN : ui.mode == M_LOAD ? M_SONG : M_HOME);
+        mode_set(ui.mode == M_HOME ? M_PATTERN : ui.mode == M_PATTERN ? M_SONG : M_HOME);   /* HOME, PATTERN, SONG */
         return;
     case B_SEQ:
         if (ui.shift) {                               /* 0.6: SHIFT SEQ: the LINKS page (29: in PERF's GLOBAL MOD) */

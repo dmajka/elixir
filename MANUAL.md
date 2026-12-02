@@ -110,7 +110,7 @@ The FM-1's keyboard has 16 white keys and 11 black keys, numbered left to right 
 | Control | What it does in Elixir |
 |---|---|
 | **White keys 1–16** | The 16 steps of the bar on screen. On the pattern page: patterns. In PERF: rolls and effects. |
-| **Black keys 1–7** | Select a track: D1 D2 D3 SN CY CH OH. SHIFT (OCT−) + key: mute / unmute it. On the mixer and CONFIG (GLO), from 1.5: the key alone mutes / unmutes, SHIFT (OCT−) + key solos. |
+| **Black keys 1–7** | Select a track: D1 D2 D3 SN CY CH OH. SHIFT (OCT−) + key: mute / unmute it. On CONFIG (GLO), from 1.5: the key alone mutes / unmutes, SHIFT (OCT−) + key solos. On the mixer, the key selects the drum and hold OCT+ + key mutes / unmutes (see [the mixer](#the-mixer-glo)). |
 | **Black keys 8–11** | Show bar 1–4. On pattern, song, save and load pages: the bank of 16. SHIFT (OCT−) + key: track length (16, 32, 48, 64). COPY (OCT+) + key: copy the shown bar into it. In PERF: the repeat length. |
 | **OCT−** | **SHIFT** (hold). While held, the screen shows the menu: what SHIFT (OCT−) + each key does ([table](#shift-oct--white-keys-outside-perf)). On PERF's pages SHIFT keeps PERF's own jobs (latching, SPELLS, WANDER). **Held while turning a knob: fine adjust**, one step a detent with no acceleration; the page stays on screen so you can see the value (from 1.0). |
 | **OCT+** | **COPY** (hold). SHIFT (OCT−) + OCT+ = **CLEAR**. OK in the save, load and action dialogs. Held on a sound page, a knob turned is **Control All**. |
@@ -122,7 +122,7 @@ The FM-1's keyboard has 16 white keys and 11 black keys, numbered left to right 
 | **FX** | FX bus → reverb (turn SELECT for the pages) |
 | **SEQ** | The track's pages (track, generator, action, melody, scale, groove, bounce) → step edit (press again: back; SELECT for the pages). SHIFT (OCT−) + SEQ: the links |
 | **ARP** | PERF: PERFORM → SPELLS → WANDER → GLOBAL MOD (the global LFOs, macros, links); press again for the next set, SELECT for its pages |
-| **HOME** | Grid → patterns → [load](#loading-and-saving) → song |
+| **HOME** | Grid → patterns → song |
 | **SAVE** | Save → load (SHIFT (OCT−) + SAVE: load) |
 | **PLAY** | Start / stop: the pattern or the song, as **Play** says (the pattern page). SHIFT (OCT−) + PLAY: play the song from its start. |
 | **REC** | Record on / off. SHIFT (OCT−) + REC: record options. |
@@ -220,7 +220,9 @@ Hold SHIFT (OCT−) and press **OCT+** (CLEAR). A list opens; turn SELECT to cho
 
 SHIFT (OCT−) + a track's black key mutes or unmutes it (in PERF, the black keys mute on their own).
 
-**On the mixer and CONFIG (GLO), from 1.5**, the black keys mute on their own too: press a track's key to mute it, again to unmute it. Every track that plays is lit; a muted one goes dark. Hold OCT− and press a track's key to solo it (again: unsolo); several can be soloed at once, and the tracks a solo silences go dark. The keys don't select or play a track here.
+**On CONFIG (GLO), from 1.5**, the black keys mute on their own too: press a track's key to mute it, again to unmute it. Every track that plays is lit; a muted one goes dark. Hold OCT− and press a track's key to solo it (again: unsolo); several can be soloed at once, and the tracks a solo silences go dark. The keys don't select or play a track here.
+
+**On the mixer** a black key selects its drum instead. Hold **OCT+** and press the key to mute or unmute that drum; SHIFT (OCT−) + key still solos it.
 
 **Hold GLO** (from 1.5) from any other page (but SAVE and LOAD) for a quick trip to the mixer: it opens while GLO is held, SELECT turns its pages, the knobs set levels, pans and sends and the black keys mute. Let go after more than 0.4 s and you're back on the page you came from. A short press works as before and stays on the mixer (or CONFIG: with Last page on YES, a short press opens the one you left it on). From 1.5.2 a hold always opens the mixer, even when CONFIG was the last GLO page, and doesn't change that: tap GLO afterward and CONFIG opens as before.
 
@@ -370,7 +372,7 @@ Projects from before 0.20 that had CONFIG's Kit change on AUTO load with every p
 
 With **Edits** on DROP, the LXR's way, changes to the playing pattern that haven't been saved (SAVE → PATTERN) are lost when another pattern starts. Edits is a setting: it stays through power-off.
 
-### Songs (HOME, a fourth press)
+### Songs (HOME, a third press)
 
 A song is up to 64 rows, each a pattern (or END / LOOP).
 
@@ -772,17 +774,29 @@ The six voices meet in the mix: their dry sound, the FX bus (which the FX sends 
 
 ### The mixer (GLO)
 
-Turn SELECT for ten pages. Each page draws four bars, one above each knob (from 1.0): a voice's bar in its track color, with its level as a tick on the volume pages; pan bars grow from the middle.
+Turn SELECT for the mixer's two pages: **MIXER** and **EFFECTS**.
 
-| Pages | Knobs |
-|---|---|
-| VOLUME (2 pages) | each voice's volume; FX dry/wet; the master level (shown, set by the MASTER pot) |
-| PAN (2 pages) | each voice's pan; the reverb's level and size |
-| FX SEND (2 pages) | each voice's FX send; FX dry/wet |
-| DLY SEND (2 pages, 1.0) | each voice's delay send; the delay's level |
-| REV SEND (2 pages) | each voice's reverb send; the reverb's level |
+**MIXER** shows the seven drums (D1 D2 D3 SN CY CH OH) as bars in their track colors, each with its volume and a tick for the voice's level. Press a drum's black key to select it: its label turns black on a square in its color, and the four dials below take that color. A muted drum goes dark. Hold **OCT+** and press a black key to mute or unmute that drum (SHIFT (OCT−) + key solos it).
 
-The bars show the current page's values, with each voice's level on the volume pages.
+The four dials sit above KNOBs 1–4 and show the selected drum's values. **Tap the selected drum's key again** to switch between the two sets:
+
+| Set | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
+|---|---|---|---|---|
+| 1 | Vol | Rev (reverb send) | Dly (delay send) | FX (FX send) |
+| 2 | Pan | Cutoff | Reso | Bits |
+
+**EFFECTS** shows four rows of four dials: the reverb, the delay, the FX bus and DIRT. Only the lit row is controlled by KNOBs 1–4, left to right. **OCT+** moves the lit row down one and, from the last row, back to the first. The row's name is in pink under its first value. Settings that aren't a 0–127 number (a model, a mode, an effect type) show their name in place of a dial; the others have a small label under the dial.
+
+| Row | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
+|---|---|---|---|---|
+| REVERB | Model | Size | Damping | Level |
+| DELAY | Mode | Sync | Time | Level |
+| FX BUS | Type | the type's 1st, 2nd and 3rd knobs | | |
+| DIRT | Master type | Bus dirt | Amount | (none) |
+
+The FX BUS row's three knobs depend on the type (its fourth knob, where it has one, is on the FX page). Everything here is the same setting as on the FX and sound pages.
+
+Each voice's FX, delay and reverb sends are on the FX TRACK SENDS page of the sound pages (and the FX pages' send pages).
 
 ### Sends
 
@@ -831,7 +845,7 @@ The FX sends feed the bus and the delay sends feed the delay; the ROUTING page s
 
 **DELAY (1/2):**
 
-- **Mode:** OFF (the first, and a new kit's), MONO, PING PONG, TAPE, TAPE PP or GRAIN ([below](#the-grain-delay-from-10)). Changing it fades the echoes out over a few milliseconds, clears the line and fades its input back in, so the switch doesn't click; the new mode's first echoes come about 20 ms after the turn. OFF keeps every other setting: pick a mode again and the delay is as it was. A saved kit keeps its mode; the init kit, and an LXR or factory kit without a delay, load with OFF.
+- **Mode:** OFF, MONO (the init kit's), PING PONG, TAPE, TAPE PP or GRAIN ([below](#the-grain-delay-from-10)). Changing it fades the echoes out over a few milliseconds, clears the line and fades its input back in, so the switch doesn't click; the new mode's first echoes come about 20 ms after the turn. OFF keeps every other setting: pick a mode again and the delay is as it was. A saved kit keeps its mode; an LXR or factory kit without a delay loads with OFF. The init kit starts with MONO, Sync on at 1/8 and Level 64.
 - **Sync** ON turns Time into note values at the tempo: 1/32, 1/16T, 1/16, 1/8T, 1/16., 1/8, 1/4T, 1/8., 1/4, 1/2T, 1/4., 1/2 (each detent of Time the next one; a value too long for the line plays at half, the card shows /2 or /4; a tempo change follows).
 - **Time:** from 0.6 ms to the line's most (0.74 s; half a side in PING PONG; twice in the TAPE modes), finer at the short end. The card shows milliseconds, or the note value with Sync on.
 - **Level:** how loud the echoes are. 0: the delay is off.
@@ -878,7 +892,7 @@ The delay's settings are part of the kit; Mode, Sync and Pitch don't morph.
 
 **GRAIN**, the delay's last mode, is a granular delay: instead of echoes it plays **grains**, short slices of what went into the delay, each faded in and out, from somewhere in the last 0.74 s, at its own pitch and place in the stereo field. Few and long, it smears a hit into a cloud; many and short, it breaks a beat into a fizz; frozen, it holds a texture you can keep playing. The line is MONO's (full rate, 0.74 s); up to 8 grains sound at once.
 
-**GRAIN's knobs and the tape's are kept apart.** GRAIN's Size, Scatter, Density and Pitch are the knobs the tape modes call Wow, Saturate, Glitch and Pitch. From 1.0 each side keeps its own: turning Mode into GRAIN puts GRAIN's four back as you left them, and turning it out of GRAIN puts the tape's back, so TAPE PP never comes back with GRAIN's numbers on its Glitch. The first time after a kit is loaded, GRAIN starts from **a cloud**: Size 129 ms, Scatter 40%, Density 16/s (about two grains at once), Pitch OFF, and Level 100 if it was 0; the tape's side starts from 0 (Pitch OFF). Position, Feedback and the rest are shared and stay. If no voice's delay send is up, the screen says so (FX TRACK SENDS, or the mixer's DELAY SEND pages): nothing reaches the delay until one is.
+**GRAIN's knobs and the tape's are kept apart.** GRAIN's Size, Scatter, Density and Pitch are the knobs the tape modes call Wow, Saturate, Glitch and Pitch. From 1.0 each side keeps its own: turning Mode into GRAIN puts GRAIN's four back as you left them, and turning it out of GRAIN puts the tape's back, so TAPE PP never comes back with GRAIN's numbers on its Glitch. The first time after a kit is loaded, GRAIN starts from **a cloud**: Size 129 ms, Scatter 40%, Density 16/s (about two grains at once), Pitch OFF, and Level 100 if it was 0; the tape's side starts from 0 (Pitch OFF). Position, Feedback and the rest are shared and stay. If no voice's delay send is up, the screen says so (FX TRACK SENDS, or the mixer's Dly dial): nothing reaches the delay until one is.
 
 The delay's knobs take new names in GRAIN (the cards show them):
 
@@ -1611,7 +1625,7 @@ The page draws the cottage, the home pattern and how far away you are.
 
 ### Loading and saving
 
-**LOAD** is HOME's third page (grid → patterns → **load** → song; from 1.0), and SAVE's second: press **SAVE** for the save page, SAVE again for the load page (SHIFT (OCT−) + SAVE opens load directly). **KNOB 1 (Type)** chooses what, most used first; the knobs after it say where from and which **Slot** (or SELECT, PRESETS, or a white key in the bank on screen).
+**LOAD** is SAVE's second page (HOME no longer stops on it; from 1.5.3): press **SAVE** for the save page, SAVE again for the load page (SHIFT (OCT−) + SAVE opens load directly). **KNOB 1 (Type)** chooses what, most used first; the knobs after it say where from and which **Slot** (or SELECT, PRESETS, or a white key in the bank on screen).
 
 - **LOAD's types:** KIT, MORPH, SOUND, PROJECT. Patterns and songs are picked on their own pages (the pattern page, the song's Song knob), so they aren't here.
 - **SAVE's types:** KIT, MORPH, SOUND, PROJECT, then PATTERN and SONG.
@@ -2019,7 +2033,7 @@ At the right end of the CPU line: the battery's charge as three bars (as the sto
 | 13 | RELOAD the kit and pattern as saved |
 | 14–16 | (free) |
 
-In PERF, SHIFT (OCT−) + a white key latches it instead. From 1.0 that is on PERF's own pages only: a sound page you opened from PERF shows the menu. The song, project, CONFIG, FX and pattern pages that were on keys 10–16 before 1.0 are on their own buttons, and every load is on the [load page](#loading-and-saving) (HOME's third); LAST is the length knob (with OCT+ held, every track's).
+In PERF, SHIFT (OCT−) + a white key latches it instead. From 1.0 that is on PERF's own pages only: a sound page you opened from PERF shows the menu. The song, project, CONFIG, FX and pattern pages that were on keys 10–16 before 1.0 are on their own buttons, and every load is on the [load page](#loading-and-saving) (SAVE's second); LAST is the length knob (with OCT+ held, every track's).
 
 ### Other combinations
 
