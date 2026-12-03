@@ -19,8 +19,13 @@ static void sp_card_value(char *b, uint32_t n, uint32_t i, uint32_t v)
     static const char *const MODE[NSPM] = {"NEW", "SAME"};
     static const char *const MOT[NSPMO] = {"SAME", "ONE", "FEW", "MANY", "FREE"};
     static const char *const MLEN[NSPML] = {"BARS", "EVEN", "ODD"};
+    if (i == SPV_MODE + 1u + SPK_C1 && sp_spell() % NSPELL == SP_FAMILIAR) {   /* (1.7: Source) */
+        put_str(b, v < 64u ? "OWN" : "ALL", n);
+        return;
+    }
     switch (i) {
     case SPV_SPELL:
+        v = sp_sel_at(v);
         if (v >= NSPELL && v < NSPELL + NRECIPE && rcp[v - NSPELL].spell) {
             put_str(b, "U", n);
             put_int(b + 1, (int32_t)(v - NSPELL + 1u));
@@ -52,7 +57,7 @@ static void sp_card_value(char *b, uint32_t n, uint32_t i, uint32_t v)
         return;
     }
     case SPV_MODE + 1u + SPK_SOUND:
-        if (v >= 127u) {                             /* (0.21: no kick, no toms kept) */
+        if (v >= 127u && sp_spell() % NSPELL != SP_FAMILIAR) {                             /* (0.21: no kick, no toms kept) */
             put_str(b, "FREE", n);
             return;
         }
@@ -90,7 +95,7 @@ static const char *sp_knob_line(uint32_t i)
         return MO[sp.mot % NSPMO];
     if (i == SPV_MLEN)
         return ML[sp.mlen % NSPML];
-    if (i == SPV_MODE + 1u + SPK_SOUND && sp_knobs()[SPK_SOUND] >= 127u)
+    if (i == SPV_MODE + 1u + SPK_SOUND && sp_knobs()[SPK_SOUND] >= 127u && sp_spell() % NSPELL != SP_FAMILIAR)
         return "Free: no kick, no toms kept";
     return i == SPV_MODE ? M[sp.mode % NSPM] : i < 8u ? L[i] : i >= SPV_LIM ? T[(i - SPV_LIM) % NSPL]
                                                                             : SPELL[sp_spell() % NSPELL].cl[(i - 8u) & 3u];

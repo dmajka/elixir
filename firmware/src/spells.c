@@ -20,9 +20,10 @@
  * DENSITY's and a track's UNDO give theirs up) and ca_snap / ca_msnap (the kit and the morph target: Control All's,
  * which can't run here). Included by ui.c. */
 
-#define NSPELL 12u
+#define NSPELL 13u
 #define NSPELL0 11u                                  /* (the spells before 0.19-test11: KSP2 has their knobs
                                                       * before LIMITS) */
+#define NSPELL1 12u                                  /* (.. before 1.7's FAMILIAR: KSP2 has its knobs after VOICES) */
 #define NRECIPE 8u
 #define SP_ROLL_MS 900u                              /* the die's roll, then the cast */
 #define SP_DIE_MS 2000u                              /* (0.25.3) .. the die shown after it, then the spell's words */
@@ -35,7 +36,8 @@ enum { SPMO_SAME, SPMO_ONE, SPMO_FEW, SPMO_MANY, SPMO_FREE, NSPMO };
 enum { SPML_BARS, SPML_EVEN, SPML_ODD, NSPML };      /* .. and the lengths it may give */
 static const uint8_t SP_LIM0[NSPL] = {30, 30, 80, 64};   /* (the LIMITS at first: the effects never drown it) */
 enum { SPM_RECAST, SPM_RECALL, NSPM };
-enum { SP_NONE, SP_POLTER, SP_SKELETON, SP_GLITCH, SP_DUB, SP_RITUAL, SP_RASTER, SP_DRIFT, SP_RUST, SP_GLASS, SP_BIO, SP_MOTES };
+enum { SP_NONE, SP_POLTER, SP_SKELETON, SP_GLITCH, SP_DUB, SP_RITUAL, SP_RASTER, SP_DRIFT, SP_RUST, SP_GLASS, SP_BIO, SP_MOTES,
+       SP_FAMILIAR };                                /* (1.7: shown second, sp_pos) */
 /* what a cast may change: the white keys, sound 1-8 then pattern 9-16 (bit k: key k + 1) */
 enum { SC_PITCH = 1, SC_OSC = 2, SC_TRANS = 4, SC_ENV = 8, SC_FILTER = 16, SC_DRIVE = 32, SC_FX = 64, SC_MOD = 128,
        SC_HITS = 256, SC_ACC = 512, SC_CHANCE = 1024, SC_TIME = 2048, SC_RAT = 4096, SC_NOTES = 8192,
@@ -315,7 +317,12 @@ static const spell_t SPELL[NSPELL] = {
      {"Grain", "Scatter", "Whisper", "Anchors"},
      {"Soft dust to bright grain", "Sparse to scattered", "Still to shimmering", "Keeps kick and snare"},
      {80, 60, 52, 30, 50, 60, 60, 80}, SC_SOUND | SC_RHYTHM | SC_LEN | SC_NOTES,
-     60, 50, 90, 70, 60, 30, 60, 30, 70, 20, 30, SF_MICRO | SF_LFO | SF_PLATE | SF_SOFT, MV(MV_MOTES)}};
+     60, 50, 90, 70, 60, 30, 60, 30, 70, 20, 30, SF_MICRO | SF_LFO | SF_PLATE | SF_SOFT, MV(MV_MOTES)},
+    {"THE FAMILIAR", "FAMILIAR", {"Sounds from your kits,", "each voice its own kind"},
+     {"Source", "Detail", "Chance", "Protect"},
+     {"Your kits, or all sounds", "Plain to busy steps", "Steady to chancy steps", "Keeps the mix and beat"},
+     {127, 0, 64, 16, 0, 24, 24, 100}, SC_SOUND | SC_RHYTHM | SC_NOTES,
+     50, 20, 10, 40, 20, 10, 20, 10, 20, 0, 0, 0, 0, 0}};   /* (its sound: sp_familiar's) */
 
 /* a recipe: a spell and its settings, saved (bar key 3) into the project's GRIMOIRE */
 typedef struct { uint8_t spell, tracks, k[NSPK]; uint16_t mask; uint32_t seed; uint8_t eng; } recipe_t;   /* (spell:
@@ -636,7 +643,8 @@ static const kick_t KICK[NSPELL] = {
     {{{24, 34}, {12, 40}, {60, 120}, {20, 60}, {80, 127}, {70, 110}, {30, 90}, {60, 110}, {115, 127}}, KE_RINGS},
     {{{24, 32}, {25, 60}, {20, 60}, {40, 90}, {0, 40}, {0, 20}, {0, 30}, {60, 110}, {100, 120}}, KE_RINGS},   /* GLASS */
     {{{0, 1}, {0, 6}, {0, 8}, {0, 8}, {0, 12}, {0, 8}, {0, 8}, {0, 12}, {0, 0}}, KE_NEAR},       /* BIO */
-    {{{26, 36}, {8, 26}, {20, 60}, {10, 30}, {0, 30}, {0, 8}, {0, 10}, {40, 80}, {84, 98}}, 0}};   /* MOTES: hushed */
+    {{{26, 36}, {8, 26}, {20, 60}, {10, 30}, {0, 30}, {0, 8}, {0, 10}, {40, 80}, {84, 98}}, 0},   /* MOTES: hushed */
+    {{{0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}}, KE_NEAR}};      /* FAMILIAR: none */
 static const uint8_t KK_LIM[NKK][2] = {{18, 44}, {4, 90}, {0, 127}, {8, 110}, {0, 127}, {0, 115}, {0, 90}, {20, 127},
                                        {80, 127}};
 static const uint8_t KK_PAR[NKK] = {PAR_COARSE1, PAR_VELOD1, PAR_MODAMNT1, PAR_MOD_EG1, PAR_TRANS1_VOL, PAR_DRIVE1,
@@ -1103,7 +1111,8 @@ static const smel_t SP_MEL[NSPELL] = {
     {50, MEL_ARP_UD, 90, 20, 44, 90, 58},            /* RUST: machine arpeggios */
     {110, MEL_ARP_UD, 90, 30, 60, 30, 70},           /* GLASS: chimes */
     {50, MEL_WALK, 100, 16, 40, 60, 64},             /* BIOFEEDBACK */
-    {30, MEL_RANDOM, 90, 16, 40, 40, 72}};           /* MOTES: a few high plinks */
+    {30, MEL_RANDOM, 90, 16, 40, 40, 72},            /* MOTES: a few high plinks */
+    {50, MEL_WALK, 110, 16, 40, 60, 64}};            /* FAMILIAR: NONE's walk */
 static void sp_melody(const spell_t *S, pattern_t *p, const spc_t *c)
 {
     static const uint8_t SCL[6] = {SC_MINPENT, SC_MAJPENT, SC_DORIAN, SC_MINOR, SC_HIRA, SC_PELOG};
@@ -1179,6 +1188,61 @@ static void sp_links(const spell_t *S, pattern_t *p, const spc_t *c)
         p->cdepth = 127;
 }
 
+/* THE FAMILIAR (1.7): a target's voice as another kit has it, whole (the sound browser's list, kitlib.c: the slots'
+ * kits; Source past half the library's sounds and kits and the factory's too; a voice still as the init kit's is
+ * never in it). SOUND the chance each target changes. D1 takes a kit's D1 (a kick), D2 and D3 a kit's D2 or D3 (toms);
+ * not the sound it has, nor one VOICES leaves out or the models' limit has no room for. Protect keeps the track's
+ * level, pan and sends (from half: its output and choke group too), so the mix stays where it was */
+static const uint8_t FAM_PAN[NVOICE] = {PAR_PAN1, PAR_PAN2, PAR_PAN3, PAR_PAN4, PAR_PAN5, PAR_PAN6};
+static uint8_t sp_fam_kind;                          /* (the kind sb_list was last built for this cast; 0xFF none) */
+static uint32_t sp_fam_par(uint32_t k, uint32_t v)   /* the mix's k-th parameter of voice v */
+{
+    return k == 0u ? PAR_VOL1 + v : k == 1u ? FAM_PAN[v] : k == 2u ? PAR_FX_SEND1 + v : k == 3u ? PAR_REV_SEND1 + v
+         : k == 4u ? PAR_DSEND1 + v : k == 5u ? PAR_AUDIO_OUT1 + v : PAR_CHOKE1 + v;
+}
+static int sp_familiar(uint32_t v, const spc_t *c)   /* (1: the voice taken) */
+{
+    uint8_t was[SOUND_MAX], s[SOUND_MAX], mix[7];
+    uint32_t n0, i, k, n, from, md, lo = 0, hi;
+    if (!(c->cats & SC_SOUND) || sp_rnd(127) >= c->sm)
+        return 0;
+    if (sp_fam_kind != voice_kind(v)) {              /* (D1-D3 one list: built once a cast) */
+        sp_fam_kind = (uint8_t)voice_kind(v);
+        sb_build(v);
+    }
+    hi = c->c[0] < 64u ? sb_nl : sb_n;               /* (Source: the slots' kits, the last in sb_list) */
+    if (c->c[0] < 64u)
+        while (lo < hi && sb_list[lo] >> 14 != SB_SLOT)
+            lo++;
+    if (lo >= hi)
+        return 0;
+    n0 = voice_get_par(v, was);
+    for (k = 0; k < 7u; k++)
+        mix[k] = par[sp_fam_par(k, v)];
+    for (i = 0; i < 16u; i++) {                      /* (a few draws for one that fits) */
+        n = sb_values(lo + sp_rnd(hi - lo), v, s, &from);
+        if (!n || (v == 0u) != (from == 0u))
+            continue;
+        voice_put_par(v, s, n, from);
+        md = par[PAR_MODEL1 + v];
+        if ((voice_get_par(v, s) == n0 && !memcmp(s, was, n0)) || !(sp_eng_ok(v) & sp_eng_of(md)) ||
+            (v <= 2u && model_counted(md) && (sp_models(v) >= model_cap || (model_heavy(md) && sp_heavy(v))))) {
+            voice_put_par(v, was, n0, v);
+            continue;
+        }
+        for (k = 0; k < 7u; k++) {
+            uint32_t p = sp_fam_par(k, v);
+            if (k < 5u)
+                par[p] = (uint8_t)((int32_t)par[p] + ((int32_t)mix[k] - (int32_t)par[p]) * (int32_t)c->c[3] / 127);
+            else if (c->c[3] >= 64u)
+                par[p] = mix[k];
+        }
+        sp.nsnd++;
+        return 1;
+    }
+    return 0;
+}
+
 /* ------------------------------------------------------------- casts --- */
 static void sp_cast(uint32_t seed)                   /* the spell on the targets (the pattern shown, the kit) */
 {
@@ -1187,12 +1251,13 @@ static void sp_cast(uint32_t seed)                   /* the spell on the targets
     const uint8_t *k = sp_knobs();
     uint8_t kk[NSPK];
     spc_t c;
-    uint32_t i, t, v, vdone = 0, nrat = 0, on = 0;
+    uint32_t i, t, v, vdone = 0, nrat = 0, on = 0, lim = 0x3Fu;
     sp_x = seed | 1u;
     for (i = 0; i < NSPK; i++)                       /* (VARIATION: the knobs moved, this cast only) */
         kk[i] = (uint8_t)clamp32((int32_t)k[i] + sp_pm((int32_t)sp.var / 2), 0, 127);
     c.cats = (uint16_t)(S->cats & sp.mask);
-    c.free = k[SPK_SOUND] >= 127u;                   /* (SOUND at 100%: no kick, no toms kept; VARIATION aside) */
+    c.free = k[SPK_SOUND] >= 127u && S != &SPELL[SP_FAMILIAR];   /* (SOUND at 100%: no kick, no toms kept;
+                                                      * VARIATION aside) */
     c.sm = c.free ? 127u : kk[SPK_SOUND];
     c.pm = kk[SPK_PAT];
     c.dens = kk[SPK_DENS];
@@ -1203,6 +1268,7 @@ static void sp_cast(uint32_t seed)                   /* the spell on the targets
     if (!c.sm)
         c.cats &= (uint16_t)~SC_SOUND;
     sp.nsnd = sp.nstep = 0;
+    sp_fam_kind = 0xFF;
     if ((S->fl & SF_SCALE) && (c.cats & SC_NOTES) && c.pm && (!p->scale || p->scale >= NSCALE)) {
         static const uint8_t SCL[6] = {SC_MINPENT, SC_MAJPENT, SC_DORIAN, SC_LYD, SC_HIRA, SC_PELOG};
         p->scale = SCL[sp_rnd(6)];
@@ -1213,6 +1279,10 @@ static void sp_cast(uint32_t seed)                   /* the spell on the targets
         if (!((sp.tracks >> t) & 1u) || ((vdone >> (v = track_voice(t))) & 1u))
             continue;
         vdone |= 1u << v;
+        if (S == &SPELL[SP_FAMILIAR]) {              /* (LIMITS: only on the voices it took) */
+            lim = (lim & ~(1u << v)) | (uint32_t)sp_familiar(v, &c) << v;
+            continue;
+        }
         if (c.cats & SC_SOUND) {
             sp_engines(S, v, &c);
             if (v == 0u && !c.free)                  /* (D1: a kick, the spell's kind) */
@@ -1239,18 +1309,20 @@ static void sp_cast(uint32_t seed)                   /* the spell on the targets
             sp_safe(v, &c);
         }
     }
-    if ((c.cats & SC_PITCH) && !c.free && (sp.tracks & 6u) && par[PAR_COARSE3] < par[PAR_COARSE2] + 3u)   /* (D3 above D2) */
+    if ((c.cats & SC_PITCH) && !c.free && S != &SPELL[SP_FAMILIAR] && (sp.tracks & 6u) && par[PAR_COARSE3] < par[PAR_COARSE2] + 3u)   /* (D3 above D2) */
         sp_par(PAR_COARSE3, clamp32((int32_t)par[PAR_COARSE2] + 3 + (int32_t)sp_rnd(5), TOM[1][0], TOM[1][1]));
     sp_fx(S, &c);
     if (c.cats & SC_FX) {                            /* (LIMITS: the targets' sends; with every track, the shared) */
         for (t = 0; t < NTRACK; t++)
-            if ((sp.tracks >> t) & 1u) {
+            if (((sp.tracks >> t) & 1u) && ((lim >> track_voice(t)) & 1u)) {
                 v = track_voice(t);
                 if (par[PAR_REV_SEND1 + v] > sp.lim[SPL_RVS])
                     sp_par(PAR_REV_SEND1 + v, sp.lim[SPL_RVS]);
                 if (par[PAR_FX_SEND1 + v] > sp.lim[SPL_FXS])
                     sp_par(PAR_FX_SEND1 + v, sp.lim[SPL_FXS]);
             }
+        if (S == &SPELL[SP_FAMILIAR])
+            c.all = 0;                               /* (FAMILIAR: the shared effects as they are) */
         if (c.all && par[PAR_REV_LEVEL] > sp.lim[SPL_RLEV])
             sp_par(PAR_REV_LEVEL, sp.lim[SPL_RLEV]);
         if (c.all && par[PAR_FX_DRY_WET] > sp.lim[SPL_FXMIX])
@@ -1269,7 +1341,8 @@ static void sp_cast(uint32_t seed)                   /* the spell on the targets
                 p->gen[t][2] = p->gen[t][3] = 0;
                 sp.nstep++;
             }
-            if ((p->rat[t][0] & 7u) && (c.cats & SC_ENV) && c.sm)   /* (a ratchet on the bar's first: shorter) */
+            if ((p->rat[t][0] & 7u) && (c.cats & SC_ENV) && c.sm && S != &SPELL[SP_FAMILIAR])   /* (a ratchet on
+                                                      * the bar's first: shorter; FAMILIAR: the kit's voice as it is) */
                 par[sp_role_par(R_DEC, track_voice(t))] = (uint8_t)(par[sp_role_par(R_DEC, track_voice(t))] * 3u >> 2);
         }
     sp_links(S, p, &c);
@@ -1488,10 +1561,13 @@ static void sp_bar(uint32_t k)                       /* bar keys: 1 ALL / NONE, 
 }
 
 /* ------------------------------------------------------------ knobs --- */
+/* the SPELL knob's order (1.7): NONE, FAMILIAR, then the rest as they were, then the recipes (sp.sel: the number) */
+static uint32_t sp_pos(uint32_t sel) { return sel == SP_FAMILIAR ? 1u : sel && sel < SP_FAMILIAR ? sel + 1u : sel; }
+static uint32_t sp_sel_at(uint32_t pos) { return pos == 1u ? SP_FAMILIAR : pos && pos <= SP_FAMILIAR ? pos - 1u : pos; }
 static uint32_t sp_vget(uint32_t i)
 {
     switch (i) {
-    case SPV_SPELL: return sp.sel;
+    case SPV_SPELL: return sp_pos(sp.sel);
     case SPV_VAR: return sp.var;
     case SPV_SCOPE: return sp_scope_of(sp.mask) < NSCOPE ? sp_scope_of(sp.mask) : sp.scope;
     case SPV_MODE: return sp.mode;
@@ -1509,7 +1585,7 @@ static void sp_vset(uint32_t i, uint32_t v)
 {
     switch (i) {
     case SPV_SPELL: {                                /* (past the spells: the recipes saved, the empty ones skipped) */
-        int32_t d = v > sp.sel ? 1 : -1, n = (int32_t)v;
+        int32_t d = v > sp_pos(sp.sel) ? 1 : -1, n = (int32_t)sp_sel_at(v);
         while (n >= (int32_t)NSPELL && n < (int32_t)(NSPELL + NRECIPE) && !rcp[n - (int32_t)NSPELL].spell)
             n += d;
         if (n < 0 || n >= (int32_t)(NSPELL + NRECIPE))
@@ -1535,7 +1611,12 @@ static void sp_vset(uint32_t i, uint32_t v)
     default:
         if (i >= SPV_LIM)
             sp.lim[(i - SPV_LIM) % NSPL] = (uint8_t)v;
-        else
+        else if (i == SPV_MODE + 1u + SPK_C1 && sp_spell() % NSPELL == SP_FAMILIAR) {   /* (Source: OWN or ALL, a
+                                                      * detent either way; a jump, by its half) */
+            uint32_t cur = sp_knobs()[SPK_C1], d = v > cur ? v - cur : cur - v;
+            if (d)                                   /* (at an end, turned on: as it is) */
+                sp_knobs()[SPK_C1] = (uint8_t)((d < 64u ? v > cur : v >= 64u) ? 127u : 0u);
+        } else
             sp_knobs()[(i - SPV_MODE - 1u) % NSPK] = (uint8_t)v;
         return;
     }
@@ -1545,8 +1626,8 @@ static void sp_vset(uint32_t i, uint32_t v)
 static void sp_write(void)                           /* KSP2 (project.c; 0.19-test6's KSP1 is skipped) */
 {
     uint32_t i;
-    pw_byte(7u + NSPELL0 * NSPK + NSPL + 2u + (NSPELL - NSPELL0) * NSPK + 1u);   /* (0.19-test11: MOTION and the
-                                                                         * spells after NSPELL0 after LIMITS; 0.21 VOICES) */
+    pw_byte(7u + NSPELL0 * NSPK + NSPL + 2u + (NSPELL1 - NSPELL0) * NSPK + 1u + (NSPELL - NSPELL1) * NSPK);   /* (0.19-test11:
+                                * MOTION and the spells after NSPELL0 after LIMITS; 0.21 VOICES; 1.7 FAMILIAR's after) */
     pw_byte(sp.sel);
     pw_byte(sp.var);
     pw_byte(sp.scope);
@@ -1559,9 +1640,11 @@ static void sp_write(void)                           /* KSP2 (project.c; 0.19-te
     pw_bytes(sp.lim, NSPL);
     pw_byte(sp.mot);
     pw_byte(sp.mlen);
-    for (i = NSPELL0; i < NSPELL; i++)
+    for (i = NSPELL0; i < NSPELL1; i++)
         pw_bytes(sp.k[i], NSPK);
     pw_byte(sp.eng);
+    for (i = NSPELL1; i < NSPELL; i++)
+        pw_bytes(sp.k[i], NSPK);
     pw_byte(NRECIPE);
     for (i = 0; i < NRECIPE; i++) {
         pw_byte(4u + NSPK + 4u + 1u);
@@ -1579,21 +1662,25 @@ static void sp_write(void)                           /* KSP2 (project.c; 0.19-te
 }
 static void sp_read(void)
 {
-    enum { B_LIM = 7u + NSPELL0 * NSPK, B_MOT = B_LIM + NSPL, B_K2 = B_MOT + 2u, B_ENG = B_K2 + (NSPELL - NSPELL0) * NSPK };
-    uint8_t b[B_ENG + 1u];
+    enum { B_LIM = 7u + NSPELL0 * NSPK, B_MOT = B_LIM + NSPL, B_K2 = B_MOT + 2u, B_ENG = B_K2 + (NSPELL1 - NSPELL0) * NSPK,
+           B_K3 = B_ENG + 1u };
+    uint8_t b[B_K3 + (NSPELL - NSPELL1) * NSPK];
     uint32_t n = pr_byte(), i, k;
     sp_defaults();
     memcpy(b + 7, sp.k, NSPELL0 * NSPK);
     memcpy(b + B_LIM, sp.lim, NSPL);                /* (none saved: as at first) */
     b[B_MOT] = sp.mot;
     b[B_MOT + 1u] = sp.mlen;
-    memcpy(b + B_K2, sp.k[NSPELL0], (NSPELL - NSPELL0) * NSPK);
+    memcpy(b + B_K2, sp.k[NSPELL0], (NSPELL1 - NSPELL0) * NSPK);
     b[B_ENG] = sp.eng;
+    memcpy(b + B_K3, sp.k[NSPELL1], (NSPELL - NSPELL1) * NSPK);
     memset(b, 0, 7);
     b[4] = sp.tracks;
     b[5] = b[6] = 0xFF;
     pr_bytes(b, n < sizeof b ? n : sizeof b);
     pr_skip(n > sizeof b ? n - sizeof b : 0u);
+    if (n <= B_K3 && b[0] >= NSPELL1)                /* (from before FAMILIAR: a recipe one further on) */
+        b[0]++;
     sp.sel = (uint8_t)(b[0] < NSPELL + NRECIPE ? b[0] : 0u);
     sp.var = (uint8_t)(b[1] & 127u);
     sp.scope = (uint8_t)(b[2] % NSCOPE);
@@ -1602,7 +1689,8 @@ static void sp_read(void)
     sp.mask = (uint16_t)(b[5] | b[6] << 8);
     for (i = 0; i < NSPELL; i++)
         for (k = 0; k < NSPK; k++)
-            sp.k[i][k] = (uint8_t)(b[(i < NSPELL0 ? 7u + i * NSPK : B_K2 + (i - NSPELL0) * NSPK) + k] & 127u);
+            sp.k[i][k] = (uint8_t)(b[(i < NSPELL0 ? 7u + i * NSPK : i < NSPELL1 ? B_K2 + (i - NSPELL0) * NSPK
+                                                         : B_K3 + (i - NSPELL1) * NSPK) + k] & 127u);
     for (k = 0; k < NSPL; k++)
         sp.lim[k] = (uint8_t)(b[B_LIM + k] & 127u);
     sp.mot = (uint8_t)(b[B_MOT] < NSPMO ? b[B_MOT] : SPMO_ONE);

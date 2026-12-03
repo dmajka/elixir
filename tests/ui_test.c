@@ -6199,7 +6199,7 @@ static void phase32(void)
     for (i = 0; i < KIT_LEN; i++)
         par[kit_par(i)] = k0[i];
     snd_post_all();
-    sp_vset(SPV_SPELL, SP_SKELETON);
+    sp_vset(SPV_SPELL, sp_pos(SP_SKELETON));
     sp.tracks = (1u << NTRACK) - 1u;
     sp_roll();
     sp_kit(k1);
@@ -6216,7 +6216,7 @@ static void phase32(void)
     hold(B_OCTDN);
     release(B_OCTDN);
     /* scope PATTERN on POLTERGEIST: the kit untouched; sound mutation 0 too */
-    sp_vset(SPV_SPELL, SP_POLTER);
+    sp_vset(SPV_SPELL, sp_pos(SP_POLTER));
     sp_vset(SPV_SCOPE, 2);
     sp_roll();
     sp_kit(k1);
@@ -6264,7 +6264,7 @@ static void phase32(void)
         uint32_t sv = sp.tracks, n;
         int kick = 1;
         sp.tracks = 1;
-        for (n = 0; n < NSPELL; n++) {
+        for (n = 0; n < NSPELL1; n++) {              /* (1.7: FAMILIAR's kick a kit's: below) */
             uint32_t r, snd = sp.k[n][SPK_SOUND], ch = sp.k[n][SPK_CHAOS];
             sp.sel = (uint8_t)n;
             sp.k[n][SPK_SOUND] = 126;                /* (127: FREE, no kick kept: below) */
@@ -6292,7 +6292,7 @@ static void phase32(void)
         {
             int toms = 1;
             uint32_t mel = 0;
-            for (n = 0; n < NSPELL; n++) {
+            for (n = 0; n < NSPELL1; n++) {
                 uint32_t r;
                 if (!(SPELL[n].cats & SC_PITCH))
                     continue;
@@ -6314,7 +6314,8 @@ static void phase32(void)
         /* LIMITS: the sends, the reverb's level and the FX mix stay under them, whatever the spell */
         sp.tracks = 0x7Fu;
         par[PAR_REV_LEVEL] = 127;
-        for (n = 0; n < NSPELL; n++) {               /* (a spell that never touches FX leaves them as they are) */
+        for (n = 0; n < NSPELL1; n++) {              /* (a spell that never touches FX leaves them as they are;
+                                                      * FAMILIAR: only the voices it takes, below) */
             uint32_t r, v, snd = sp.k[n][SPK_SOUND];
             int under = 1;
             if (!(SPELL[n].cats & SC_FX))
@@ -6435,7 +6436,7 @@ static void phase32(void)
             if (text_w(&AF_S, SE_SHORT[w]) > 26u)
                 printf("  VOICES key too wide: %s\n", SE_SHORT[w]), ok = 0;
         check(ok, "VOICES: the names fit the keys");
-        sp_vset(SPV_SPELL, SP_NONE);
+        sp_vset(SPV_SPELL, sp_pos(SP_NONE));
         memcpy(kb, sp.k[SP_NONE], NSPK);
         sp.tracks = 0x7Fu;
         sp_kit(ka);
@@ -6502,7 +6503,7 @@ static void phase32(void)
         hold(B_OCTDN);
         release(B_OCTDN);
         sp.eng = 0;                                  /* (none: the engines as they are, any spell) */
-        sp_vset(SPV_SPELL, SP_RITUAL);
+        sp_vset(SPV_SPELL, sp_pos(SP_RITUAL));
         eng = 1;
         {
             uint8_t md[NVOICE];
@@ -6579,7 +6580,7 @@ static void phase32(void)
     turn(EN_SELECT, -1);
     {                                                /* (the knobs: a cast leaves them as set, playing too) */
         uint8_t kb[NSPK];
-        sp_vset(SPV_SPELL, SP_GLITCH);
+        sp_vset(SPV_SPELL, sp_pos(SP_GLITCH));
         sp_vset(SPV_VAR, 100);
         turn(EN_K2, -40);
         turn(EN_K2, 13);
@@ -6613,7 +6614,7 @@ static void phase32(void)
         memcpy(sp.k[3], k, NSPK);
     }
     /* leaving SPELLS keeps the cast */
-    sp_vset(SPV_SPELL, SP_POLTER);
+    sp_vset(SPV_SPELL, sp_pos(SP_POLTER));
     sp.tracks = 0x7Fu;
     sp_roll();
     press(B_ARP);
@@ -6736,7 +6737,7 @@ static void phase_t11(void)
     pat[sq.active].clk[2] = 8;
     pat[sq.active].dir[4] = DIR_REV;
     pat[sq.active].len[5] = 15;
-    sp_vset(SPV_SPELL, SP_RITUAL);
+    sp_vset(SPV_SPELL, sp_pos(SP_RITUAL));
     sp.tracks = (1u << NTRACK) - 1u;
     sp.mot = SPMO_SAME;
     sp.mlen = SPML_BARS;
@@ -6763,7 +6764,7 @@ static void phase_t11(void)
     check(ok, "MOTION FEW: two tracks at most");
     hold(B_OCTDN);
     release(B_OCTDN);
-    sp_vset(SPV_SPELL, SP_DUB);                      /* (test12: every spell, not only those with lengths) */
+    sp_vset(SPV_SPELL, sp_pos(SP_DUB));                      /* (test12: every spell, not only those with lengths) */
     sp.mot = SPMO_ONE;
     for (i = 0, n = 0, ok = 1; i < 10u; i++) {
         uint32_t m;
@@ -6775,7 +6776,7 @@ static void phase_t11(void)
     check(ok && n >= 5u, "MOTION ONE on HAUNTED DUB: one track its own way");
     hold(B_OCTDN);
     release(B_OCTDN);
-    sp_vset(SPV_SPELL, SP_RITUAL);                   /* (FREE kept, then SAME on another spell tames it all) */
+    sp_vset(SPV_SPELL, sp_pos(SP_RITUAL));                   /* (FREE kept, then SAME on another spell tames it all) */
     sp.mot = SPMO_FREE;
     sp.k[SP_RITUAL][SPK_CHAOS] = 127;
     for (i = 0, n = 0; i < 6u && n < 3u; i++) {
@@ -6789,7 +6790,7 @@ static void phase_t11(void)
     pat[sq.active].clk[0] = 8;
     pat[sq.active].dir[3] = DIR_REV;
     pat[sq.active].dir[6] = DIR_PING;
-    sp_vset(SPV_SPELL, SP_DUB);                      /* (PROTECTION 100: the kick and snare protected) */
+    sp_vset(SPV_SPELL, sp_pos(SP_DUB));                      /* (PROTECTION 100: the kick and snare protected) */
     sp.mot = SPMO_SAME;
     sp_roll();
     check(t11_moved(&pat[sq.active], &bad, 0) == 0u, "MOTION SAME after a kept FREE (DUB, kick and snare protected, a EUCLID track): all forward at 1x");
@@ -6799,7 +6800,7 @@ static void phase_t11(void)
     sp.mot = SPMO_ONE;
     sp.mlen = SPML_EVEN;
     /* WHISPERING MOTES: MICRO on the voices (the snare: MICRO or its noise), a quiet kick */
-    sp_vset(SPV_SPELL, SP_MOTES);
+    sp_vset(SPV_SPELL, sp_pos(SP_MOTES));
     for (i = 0, ok = 1; i < 6u; i++) {
         uint32_t v;
         sp_roll();
@@ -6826,6 +6827,124 @@ static void phase_t11(void)
         check(rc == 0 && sp.mot == SPMO_MANY && sp.mlen == SPML_ODD && sp.k[SP_MOTES][SPK_C1] == 33u &&
               sp.lim[SPL_RVS] == 21u && sp.k[SP_BIO][SPK_SOUND] == SPELL[SP_BIO].def[SPK_SOUND],
               "the project: MOTION, MOTES' knobs and LIMITS back (KSP2)");
+    }
+    /* 1.7: THE FAMILIAR, second on the knob: each target's voice another kit's whole (D1 a kit's D1, D2 D3 a kit's
+     * D2 or D3), the slots' kits (OWN) or every sound (ALL); none of the init kit's; Protect keeps the mix */
+    {
+        static uint8_t ks[NUM_KITS + 1][KIT_PK];
+        static char kn[NUM_KITS][KIT_NAME_LEN];
+        uint8_t kb[KIT_LEN], kk[KIT_LEN], s[SOUND_MAX], vol[NVOICE];
+        uint32_t r, v, f, nv, hit, same = 1, kin = 1, mix = 1, moved = 0, lib = 0;
+        char b[24];
+        memcpy(ks, kits, sizeof ks);
+        memcpy(kn, kit_names, sizeof kn);
+        for (i = 0; i < NUM_KITS; i++)               /* (OWN, the slots all the init kit: nothing to take) */
+            kit_put(i, (kit_init_values(kk), kk));
+        sp_vset(SPV_SPELL, 1);
+        sp_card_value(b, sizeof b, SPV_SPELL, sp_vget(SPV_SPELL));
+        check(sp.sel == SP_FAMILIAR && !strcmp(b, "FAMILIAR"), "SPELL: THE FAMILIAR second, after NONE");
+        sp_vset(SPV_SPELL, 2);
+        check(sp.sel == SP_POLTER, "(.. then POLTERGEIST)");
+        sp_vset(SPV_SPELL, 1);
+        sp_card_value(b, sizeof b, SPV_MODE + 1u + SPK_SOUND, 127);
+        check(strcmp(b, "FREE") != 0, "FAMILIAR: SOUND 100% isn't FREE");
+        sp.tracks = 0x7Fu;
+        sp.k[SP_FAMILIAR][SPK_PAT] = 0;
+        sp_kit(kb);
+        sp_roll();
+        sp_kit(kk);
+        check(!memcmp(kb, kk, KIT_LEN) && !sp.nsnd, "FAMILIAR, OWN: slots all init, nothing changes");
+        hold(B_OCTDN);
+        release(B_OCTDN);
+        kit_factory_fill();                          /* (the slots: the factory's first 64) */
+        sp.k[SP_FAMILIAR][SPK_C4] = 0;               /* (Protect 0, LIMITS open: the kit's voice exactly) */
+        memset(sp.lim, 127, NSPL);
+        for (r = 0; r < 8u; r++) {
+            sp_kit(kb);
+            sp_roll();
+            for (v = 0; v < NVOICE; v++) {
+                nv = voice_get_par(v, s);
+                for (f = 0, hit = 0; f < NUM_KITS && !hit; f++) {
+                    uint32_t w;
+                    uint8_t t[SOUND_MAX];
+                    kit_get(f, kk);
+                    for (w = 0; w < NVOICE && !hit; w++)
+                        if (voice_kind(w) == voice_kind(v) && (v == 0u) == (w == 0u) && !voice_is_init(kk, w)) {
+                            uint8_t m[SOUND_MAX];
+                            voice_get(kk, w, t);
+                            voice_put_par(v, t, nv, w);   /* (as it lands on v: its own references moved) */
+                            hit = voice_get_par(v, m) == nv && !memcmp(m, s, nv);
+                            voice_put_par(v, s, nv, v);
+                        }
+                }
+                same &= hit;
+            }
+            moved += sp.nsnd;
+            hold(B_OCTDN);
+            release(B_OCTDN);
+        }
+        printf("  FAMILIAR: %u voices changed in 8 casts\n", moved);
+        check(same && moved >= 36u, "FAMILIAR, OWN: every target a slot kit's voice (D1 a kick, D2 D3 drums)");
+        sp_kit(kb);
+        sp.k[SP_FAMILIAR][SPK_C4] = 127;
+        for (v = 0; v < NVOICE; v++)
+            vol[v] = par[PAR_VOL1 + v];
+        for (r = 0; r < 4u; r++) {
+            sp_roll();
+            for (v = 0; v < NVOICE; v++)
+                mix &= par[PAR_VOL1 + v] == vol[v] && par[PAR_PAN1 + (v < 3u ? v : v + 2u)] == kb[kit_idx(PAR_PAN1 + (v < 3u ? v : v + 2u))];
+            hold(B_OCTDN);
+            release(B_OCTDN);
+        }
+        check(mix, "FAMILIAR: Protect 100% keeps each track's level and pan");
+        sp_kit(kk);
+        check(!memcmp(kb, kk, KIT_LEN), "FAMILIAR: REVERSE puts the voices back");
+        perf_goto(PG_SPELL + 2u);                    /* (CHARACTER: Source a detent each way) */
+        sp.k[SP_FAMILIAR][SPK_C1] = 0;
+        turn(EN_K1, 1);
+        kin = sp.k[SP_FAMILIAR][SPK_C1] == 127u;
+        turn(EN_K1, 1);
+        kin &= sp.k[SP_FAMILIAR][SPK_C1] == 127u;
+        turn(EN_K1, -1);
+        kin &= sp.k[SP_FAMILIAR][SPK_C1] == 0u;
+        turn(EN_K1, -1);
+        kin &= sp.k[SP_FAMILIAR][SPK_C1] == 0u;
+        check(kin, "FAMILIAR: Source OWN to ALL and back, a detent each");
+        perf_goto(PG_SPELL);
+        sp.k[SP_FAMILIAR][SPK_C1] = 127;             /* (ALL: the factory's 85 too) */
+        sp.k[SP_FAMILIAR][SPK_C4] = 0;
+        sp_card_value(b, sizeof b, SPV_MODE + 1u + SPK_C1, 127);
+        kin = !strcmp(b, "ALL");
+        sp.tracks = 1;
+        for (r = 0; r < 24u; r++) {
+            uint32_t i0;
+            sp_roll();
+            nv = voice_get_par(0, s);
+            for (f = NUM_KITS, hit = 0; f < FACTORY_NKITS && !hit; f++) {   /* (a kick only the factory's past 64) */
+                uint8_t t[SOUND_MAX];
+                kit_factory_values(f, kk);
+                i0 = voice_get(kk, 0, t);
+                hit = i0 == nv && !memcmp(t, s, nv);
+            }
+            lib += hit;
+            hold(B_OCTDN);
+            release(B_OCTDN);
+        }
+        printf("  FAMILIAR ALL: %u of 24 kicks from the factory's kits past the slots'\n", lib);
+        check(kin && lib > 0u, "FAMILIAR, ALL: the factory's kits too");
+        sp.k[SP_FAMILIAR][SPK_C2] = 77;
+        sp.sel = SP_FAMILIAR;
+        sp.eng = SE_LXR | SE_KICK;
+        {
+            int rc = proj_save(1, "FAMILIAR");
+            sp_defaults();
+            rc |= proj_load(1);
+            check(rc == 0 && sp.sel == SP_FAMILIAR && sp.k[SP_FAMILIAR][SPK_C2] == 77u && sp.eng == (SE_LXR | SE_KICK) &&
+                  sp.k[SP_MOTES][SPK_C1] == 33u, "the project: FAMILIAR's knobs, VOICES, MOTES' knobs back");
+        }
+        sp.eng = SE_ALL;
+        memcpy(kits, ks, sizeof ks);
+        memcpy(kit_names, kn, sizeof kn);
     }
     pat[sq.active] = base;
     sp_defaults();
