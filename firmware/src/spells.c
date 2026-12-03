@@ -321,7 +321,7 @@ static const spell_t SPELL[NSPELL] = {
     {"THE FAMILIAR", "FAMILIAR", {"Sounds from your kits,", "each voice its own kind"},
      {"Source", "Detail", "Chance", "Protect"},
      {"Your kits, or all sounds", "Plain to busy steps", "Steady to chancy steps", "Keeps the mix and beat"},
-     {127, 0, 64, 16, 0, 24, 24, 100}, SC_SOUND | SC_RHYTHM | SC_NOTES,
+     {127, 0, 64, 16, 127, 24, 24, 100}, SC_SOUND | SC_RHYTHM | SC_NOTES,
      50, 20, 10, 40, 20, 10, 20, 10, 20, 0, 0, 0, 0, 0}};   /* (its sound: sp_familiar's) */
 
 /* a recipe: a spell and its settings, saved (bar key 3) into the project's GRIMOIRE */
@@ -364,6 +364,7 @@ static void sp_defaults(void)
     memset(rcp, 0, sizeof rcp);
     for (i = 0; i < NSPELL; i++)
         memcpy(sp.k[i], SPELL[i].def, NSPK);
+    sp.sel = SP_FAMILIAR;                            /* (1.7.1: the spell at first) */
     sp.tracks = (uint8_t)((1u << NTRACK) - 1u);
     sp.mask = SC_ALL;
     memcpy(sp.lim, SP_LIM0, NSPL);
@@ -1561,9 +1562,10 @@ static void sp_bar(uint32_t k)                       /* bar keys: 1 ALL / NONE, 
 }
 
 /* ------------------------------------------------------------ knobs --- */
-/* the SPELL knob's order (1.7): NONE, FAMILIAR, then the rest as they were, then the recipes (sp.sel: the number) */
-static uint32_t sp_pos(uint32_t sel) { return sel == SP_FAMILIAR ? 1u : sel && sel < SP_FAMILIAR ? sel + 1u : sel; }
-static uint32_t sp_sel_at(uint32_t pos) { return pos == 1u ? SP_FAMILIAR : pos && pos <= SP_FAMILIAR ? pos - 1u : pos; }
+/* the SPELL knob's order (1.7.1): FAMILIAR (the one at first), NONE, then the rest as they were, then the recipes
+ * (sp.sel: the number) */
+static uint32_t sp_pos(uint32_t sel) { return sel == SP_FAMILIAR ? 0u : sel < SP_FAMILIAR ? sel + 1u : sel; }
+static uint32_t sp_sel_at(uint32_t pos) { return !pos ? SP_FAMILIAR : pos <= SP_FAMILIAR ? pos - 1u : pos; }
 static uint32_t sp_vget(uint32_t i)
 {
     switch (i) {
@@ -1679,9 +1681,11 @@ static void sp_read(void)
     b[5] = b[6] = 0xFF;
     pr_bytes(b, n < sizeof b ? n : sizeof b);
     pr_skip(n > sizeof b ? n - sizeof b : 0u);
-    if (n <= B_K3 && b[0] >= NSPELL1)                /* (from before FAMILIAR: a recipe one further on) */
-        b[0]++;
-    sp.sel = (uint8_t)(b[0] < NSPELL + NRECIPE ? b[0] : 0u);
+    if (n <= B_K3 && b[0] >= NSPELL1)                /* (from before FAMILIAR: a recipe one further on; NONE, */
+        b[0]++;                                      /* the first then: FAMILIAR, the first now) */
+    else if (n <= B_K3 && !b[0])
+        b[0] = SP_FAMILIAR;
+    sp.sel = (uint8_t)(b[0] < NSPELL + NRECIPE ? b[0] : SP_FAMILIAR);
     sp.var = (uint8_t)(b[1] & 127u);
     sp.scope = (uint8_t)(b[2] % NSCOPE);
     sp.mode = (uint8_t)(b[3] % NSPM);
@@ -1714,5 +1718,5 @@ static void sp_read(void)
         rcp[i].eng = (uint8_t)(r[8u + NSPK] & 0x80u ? r[8u + NSPK] & (SE_ALL | SE_KICK) : SE_ALL);
     }
     if (sp.sel >= NSPELL && !rcp[sp.sel - NSPELL].spell)
-        sp.sel = 0;
+        sp.sel = SP_FAMILIAR;
 }

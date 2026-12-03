@@ -6121,10 +6121,12 @@ static void phase32(void)
         title_text(b, sizeof b, &pg, &np);
         check(perf_spells() && !strcmp(b, "SPELLS: GRIMOIRE"), "ARP: SPELLS' first page, GRIMOIRE");
     }
-    check(sp.sel == SP_NONE && sp.mask == SC_ALL, "SPELLS: NONE first, everything in scope");
-    sp.tracks = 0;
+    check(sp.sel == SP_FAMILIAR && sp.mask == SC_ALL && sp.tracks == 0x7Fu && sp.k[SP_FAMILIAR][SPK_C1] == 127u &&
+          sp.k[SP_FAMILIAR][SPK_SOUND] == 127u && sp.eng == SE_ALL,
+          "SPELLS: THE FAMILIAR first (Source ALL, SOUND 100%), every track, everything in scope");
     run_ms(60);
-    shot("spells-grimoire-none");
+    shot("spells-grimoire-familiar");
+    sp.tracks = 0;
     sp.sel = SP_POLTER;
     p0 = pat[sq.active];
     sp_kit(k0);
@@ -6840,12 +6842,15 @@ static void phase_t11(void)
         memcpy(kn, kit_names, sizeof kn);
         for (i = 0; i < NUM_KITS; i++)               /* (OWN, the slots all the init kit: nothing to take) */
             kit_put(i, (kit_init_values(kk), kk));
-        sp_vset(SPV_SPELL, 1);
+        sp_vset(SPV_SPELL, 0);
         sp_card_value(b, sizeof b, SPV_SPELL, sp_vget(SPV_SPELL));
-        check(sp.sel == SP_FAMILIAR && !strcmp(b, "FAMILIAR"), "SPELL: THE FAMILIAR second, after NONE");
+        check(sp.sel == SP_FAMILIAR && !strcmp(b, "FAMILIAR"), "SPELL: THE FAMILIAR first");
+        sp_vset(SPV_SPELL, 1);
+        check(sp.sel == SP_NONE, "(.. then NONE)");
         sp_vset(SPV_SPELL, 2);
         check(sp.sel == SP_POLTER, "(.. then POLTERGEIST)");
-        sp_vset(SPV_SPELL, 1);
+        sp_vset(SPV_SPELL, 0);
+        sp.k[SP_FAMILIAR][SPK_C1] = 0;               /* (OWN) */
         sp_card_value(b, sizeof b, SPV_MODE + 1u + SPK_SOUND, 127);
         check(strcmp(b, "FREE") != 0, "FAMILIAR: SOUND 100% isn't FREE");
         sp.tracks = 0x7Fu;
