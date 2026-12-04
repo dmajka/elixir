@@ -2173,7 +2173,7 @@ The LXR's own parameters keep their CC and NRPN numbers.
 |---|---|
 | Voices / tracks | 6 / 7 |
 | Patterns | 32, each 7 tracks × up to 64 steps |
-| Locks | 2 per step |
+| Locks | up to 8 per step, 8,192 per project (shared by the 32 patterns) |
 | Kits | 64 in the project, plus the library's 128 kits and 128 sounds |
 | Songs | 64 × 64 rows |
 | Projects | 4, plus the automatic session |
