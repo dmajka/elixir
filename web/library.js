@@ -527,11 +527,15 @@ export async function importLxrProject(lib, proj, first = 0, onProgress = () => 
 
 // ----------------------------------------------------------------------------------------- transports ---
 
-// Web MIDI: the FM-1's port (Elixir names itself "Elixir", Kettle "Kettle"), SysEx allowed
+// Web MIDI: the FM-1's port (Elixir names itself "Elixir", Kettle "Kettle"), SysEx allowed. The ports so named first,
+// then every other: a computer can keep showing the name of the firmware it first met on the FM-1 (Hortator, say:
+// they share the USB id), and only Elixir answers the library's SysEx (7D 4B 54: other devices ignore it)
+export const FM1_PORT = /elixir|kettle|fm-1|felucca|usb-midi/i;
 export async function midiTransport(access, log = () => {}) {
   const outs = [...access.outputs.values()];
-  for (const input of access.inputs.values()) {
-    if (input.state === "disconnected" || !/elixir|kettle|fm-1|felucca|usb-midi/i.test(input.name || "")) continue;
+  const ins = [...access.inputs.values()].filter((i) => i.state !== "disconnected");
+  const named = ins.filter((i) => FM1_PORT.test(i.name || ""));
+  for (const input of [...named, ...ins.filter((i) => !named.includes(i))]) {
     const output = outs.find((o) => o.name === input.name && o.state !== "disconnected");
     if (!output) continue;
     await input.open();

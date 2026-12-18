@@ -115,17 +115,21 @@ export class Updater {
     this.log = log || (() => {});
   }
 
-  // every in/out pair with the same port name that answers the handshake
+  // every in/out pair with the same port name that answers the handshake: the ports named as an FM-1's, or (one try
+  // each) when none is, every port, since a computer can keep the name of the firmware it first met on the FM-1
+  // (Hortator, say: they share the USB id); other devices ignore the handshake (00 32 45), and with an FM-1's port
+  // in sight they are never written to
   async find(filter) {
     const outs = [...this.access.outputs.values()];
-    for (const input of this.access.inputs.values()) {
-      if (input.state === "disconnected") continue;
-      if (!/fm-1|felucca|elixir|kettle|wyrd|grimoire|ota|composite|sinco|usb-midi/i.test(input.name || "")) continue;   // (Elixir, under its names; Wyrd, Grimoire)
+    const ins = [...this.access.inputs.values()].filter((i) => i.state !== "disconnected");
+    const isFm1 = (i) => /fm-1|felucca|elixir|kettle|wyrd|grimoire|ota|composite|sinco|usb-midi/i.test(i.name || "");   // (Elixir, under its names; Wyrd, Grimoire)
+    const named = ins.filter(isFm1);
+    for (const input of named.length ? named : ins) {
       const output = outs.find((o) => o.name === input.name && o.state !== "disconnected");
       if (!output) continue;
       try { await input.open(); await output.open(); } catch (_) { continue; }
       const link = new Link(input, output);
-      const id = await handshake(link, 2);
+      const id = await handshake(link, isFm1(input) ? 2 : 1);
       if (id && (!filter || filter(id))) return { link, id, name: input.name };
       link.close();
     }

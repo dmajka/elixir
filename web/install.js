@@ -16,7 +16,8 @@ export function firmwareOf(portName) {
 
 // dev: { id: { text, model, version }, name } as Updater.find returns it
 export function describe(dev) {
-  const id = dev.id, fw = firmwareOf(dev.name);
+  const id = dev.id, fw = firmwareOf(dev.name) || (/^FM-1_359\d{6}$/.test(id.text) ? "elixir" : null);   // (Elixir's own id,
+                                                     // whatever name the computer kept for its port)
   if (id.model.toLowerCase().startsWith("ota-"))
     return "In update mode: an install was cut off. Press Install Elixir (or Install official V15) to finish it.";
   if (id.model !== "FM-1") return `${id.text}: not an FM-1.`;

@@ -140,7 +140,7 @@ async function check_(access) {
 async function scenario(title, app, opts, expect) {
   console.log(title);
   const access = new Access(), unit = new FM1(access, app, opts);
-  const other = access.add("Elektron Digitakt", () => {});           // other gear: never written to
+  const got = [], other = access.add("Elektron Digitakt", (b) => got.push(b));   // other gear: never written to
   const before = await check_(access);
   check(before && expect.before.test(describe(before)), `check: "${before ? describe(before) : "not found"}"`);
   let result = null, err = null;
@@ -156,7 +156,9 @@ async function scenario(title, app, opts, expect) {
   check(!err && result === PRODUCT, `installed: ${err ? err.code + " " + err.message : result}`);
   check(unit.bad === 0, "every part served was the package's");
   check(unit.writes === 1, "written once");
-  check(other.o.sent === 0, "nothing sent to the Digitakt");
+  if (expect.probed)                                 // (no port with an FM-1's name: every port asked who it is)
+    check(got.every((b) => eq(b, HS_QUERY)), `only asked who it is (${got.length}) by the Digitakt`);
+  else check(other.o.sent === 0, "nothing sent to the Digitakt");
   const after = await check_(access);
   check(after && expect.after.test(describe(after)), `check after: "${after ? describe(after) : "not found"}"`);
 }
@@ -185,6 +187,9 @@ await scenario("Elixir 0.21 (FM-1_900) -> Elixir (an update)", { name: "Elixir",
   { before: /Elixir is installed/, after: /Elixir is installed/ });
 await scenario("Elixir 0.22 -> Elixir (an update, its own identity)", { name: "Elixir", id: "FM-1_359002200" }, {},
   { before: /Elixir is installed/, after: /Elixir is installed/ });
+await scenario("Elixir -> Elixir, the computer keeps the name of the firmware it first met (\"Hortator\")",
+  { name: "Hortator", id: "FM-1_359010300" }, { after: "Hortator" },
+  { before: /Elixir is installed/, after: /Elixir is installed/, probed: true });
 await scenario("Wyrd -> Elixir (the suite's other app, FM-1_900)", { name: "Wyrd", id: "FM-1_900" }, {},
   { before: /Wyrd is installed\. Back up/, after: /Elixir is installed/ });
 await scenario("Grimoire -> Elixir (FM-1_900, as Wyrd's)", { name: "Grimoire", id: "FM-1_900" }, {},
